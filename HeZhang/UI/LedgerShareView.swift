@@ -252,64 +252,82 @@ struct LedgerShareView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 17) {
-                    Text("整本账，也能分享").font(.system(.title3, design: .rounded, weight: .bold))
-                    Text("包含总消费、成员汇总、全部消费明细和已记录转账，不包含备注。分享前请核对图片中的姓名和账目。")
-                        .font(.subheadline).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
-                    if let image, let snapshot, pages.indices.contains(index) {
-                        Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: .infinity)
-                            .accessibilityLabel("账本分享图片，第 \(index + 1) 张，共 \(pages.count) 张")
-                            .accessibilityValue(snapshot.bookName + "。总消费人民币" + Money.format(snapshot.totalCents) + "元。" + pages[index].text)
-                            .accessibilityIdentifier("ledger-image-preview")
-                    } else if let failure {
-                        Text(failure).font(.subheadline).foregroundStyle(Theme.secondary)
-                        Button("重新生成") { attempt += 1 }.buttonStyle(.bordered)
-                    } else {
-                        VStack(spacing: 12) {
-                            if total > 0 { ProgressView(value: Double(completed), total: Double(total)) }
-                            else { ProgressView() }
-                            Text(total > 0 ? "正在生成第 \(min(completed + 1, total)) / \(total) 张…" : "正在整理账本…")
-                                .font(.subheadline).foregroundStyle(Theme.secondary)
-                        }.frame(maxWidth: .infinity).padding(.vertical, 40)
+            previewContent
+                .pageBackground()
+                .navigationTitle("账本图片预览").navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("完成") { dismiss() }
+                            .disabled(share != nil)
+                            .accessibilityIdentifier("close-ledger-preview")
                     }
-                }.padding(20).frame(maxWidth: 600).frame(maxWidth: .infinity)
-            }
-            .pageBackground()
-            .navigationTitle("账本图片预览").navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("完成") { dismiss() }.disabled(share != nil).accessibilityIdentifier("close-ledger-preview")
                 }
-            }
-            .safeAreaInset(edge: .bottom) {
-                if let files, image != nil {
-                    VStack(spacing: 12) {
-                        if pages.count > 1 {
-                            HStack {
-                                Button("上一张") { selectPage(index - 1) }.disabled(index == 0)
-                                Spacer()
-                                Text("\(index + 1) / \(pages.count)").font(.subheadline.monospacedDigit())
-                                Spacer()
-                                Button("下一张") { selectPage(index + 1) }.disabled(index == pages.count - 1)
-                                    .accessibilityIdentifier("ledger-share-next-page")
-                            }.font(.subheadline)
-                        }
-                        Button { share = LedgerImageActivity(files: files) } label: {
-                            Label(pages.count > 1 ? "分享全部图片" : "分享图片", systemImage: "square.and.arrow.up")
-                                .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
-                        }
-                        .buttonStyle(.borderedProminent).controlSize(.large).tint(Theme.accent)
-                        .accessibilityIdentifier("share-ledger-image")
-                    }.padding(.horizontal, 20).padding(.vertical, 12).frame(maxWidth: 600)
-                        .frame(maxWidth: .infinity).background(.ultraThinMaterial)
-                }
-            }
+                .safeAreaInset(edge: .bottom) { sharingControls }
         }
         .presentationDetents([.large]).presentationDragIndicator(.visible)
         .interactiveDismissDisabled(share != nil)
-        .sheet(item: $share) { route in LedgerImagesActivitySheet(files: route.files) }
+        .sheet(item: $share, onDismiss: { share = nil }) { route in
+            LedgerImagesActivitySheet(files: route.files)
+        }
         .task(id: attempt) { await generate() }
+    }
+
+    private var previewContent: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 17) {
+                Text("整本账，也能分享").font(.system(.title3, design: .rounded, weight: .bold))
+                Text("包含总消费、成员汇总、全部消费明细和已记录转账，不包含备注。分享前请核对图片中的姓名和账目。")
+                    .font(.subheadline).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
+                previewImage
+            }.padding(20).frame(maxWidth: 600).frame(maxWidth: .infinity)
+        }
+    }
+
+    @ViewBuilder
+    private var previewImage: some View {
+        if let image, let snapshot, pages.indices.contains(index) {
+            Image(uiImage: image).resizable().scaledToFit().frame(maxWidth: .infinity)
+                .accessibilityLabel("账本分享图片，第 \(index + 1) 张，共 \(pages.count) 张")
+                .accessibilityValue(snapshot.bookName + "。总消费人民币" + Money.format(snapshot.totalCents) + "元。" + pages[index].text)
+                .accessibilityIdentifier("ledger-image-preview")
+        } else if let failure {
+            VStack(spacing: 12) {
+                Text(failure).font(.subheadline).foregroundStyle(Theme.secondary)
+                Button("重新生成") { attempt += 1 }.buttonStyle(.bordered)
+            }.frame(maxWidth: .infinity).padding(.vertical, 40)
+        } else {
+            VStack(spacing: 12) {
+                if total > 0 { ProgressView(value: Double(completed), total: Double(total)) }
+                else { ProgressView() }
+                Text(total > 0 ? "正在生成第 \(min(completed + 1, total)) / \(total) 张…" : "正在整理账本…")
+                    .font(.subheadline).foregroundStyle(Theme.secondary)
+            }.frame(maxWidth: .infinity).padding(.vertical, 40)
+        }
+    }
+
+    @ViewBuilder
+    private var sharingControls: some View {
+        if let files, image != nil {
+            VStack(spacing: 12) {
+                if pages.count > 1 {
+                    HStack {
+                        Button("上一张") { selectPage(index - 1) }.disabled(index == 0)
+                        Spacer()
+                        Text("\(index + 1) / \(pages.count)").font(.subheadline.monospacedDigit())
+                        Spacer()
+                        Button("下一张") { selectPage(index + 1) }.disabled(index == pages.count - 1)
+                            .accessibilityIdentifier("ledger-share-next-page")
+                    }.font(.subheadline)
+                }
+                Button { share = LedgerImageActivity(files: files) } label: {
+                    Label(pages.count > 1 ? "分享全部图片" : "分享图片", systemImage: "square.and.arrow.up")
+                        .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                }
+                .buttonStyle(.borderedProminent).controlSize(.large).tint(Theme.accent)
+                .accessibilityIdentifier("share-ledger-image")
+            }.padding(.horizontal, 20).padding(.vertical, 12).frame(maxWidth: 600)
+                .frame(maxWidth: .infinity).background(.ultraThinMaterial)
+        }
     }
 
     private func selectPage(_ value: Int) {
