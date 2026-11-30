@@ -57,7 +57,7 @@ final class HeZhangUITests: XCTestCase {
             XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 10), .completed)
         }
         let balanced = app.staticTexts["这一刻，账已平"]
-        try reveal(balanced, in: app)
+        try reveal(balanced, in: app, towardTop: true)
         let transferHistory = app.staticTexts["已经转过的账"]
         try reveal(transferHistory, in: app)
         attachScreenshot(app, name: "02-settlement-light")
@@ -138,7 +138,7 @@ final class HeZhangUITests: XCTestCase {
         XCTAssertTrue(share.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["已经转过的账"].exists, "Sharing must never create a settlement")
         let all = app.buttons["share-all-settlements"]
-        try reveal(all, in: app); all.tap()
+        try reveal(all, in: app, towardTop: true); all.tap()
         XCTAssertTrue(preview.waitForExistence(timeout: 15))
         XCTAssertTrue((preview.value as? String ?? "").contains("小林转给我，人民币100.00元"))
         waitUntilHittable(close); close.tap()
@@ -150,7 +150,7 @@ final class HeZhangUITests: XCTestCase {
         let confirm = app.buttons["confirm-transfer"]
         waitUntilHittable(confirm); confirm.tap()
         let balanced = app.staticTexts["这一刻，账已平"]
-        try reveal(balanced, in: app)
+        try reveal(balanced, in: app, towardTop: true)
         XCTAssertFalse(app.buttons["share-all-settlements"].exists)
     }
 
@@ -158,22 +158,20 @@ final class HeZhangUITests: XCTestCase {
 
     @MainActor
     private func reveal(_ element: XCUIElement, in app: XCUIApplication,
+                        towardTop: Bool = false,
                         file: StaticString = #filePath, line: UInt = #line) throws {
-        guard element.waitForExistence(timeout: 5) else {
-            XCTFail("Element does not exist: \(element)", file: file, line: line)
-            throw InteractionFailure.elementNotVisible(element.description)
-        }
         let scroll = app.scrollViews.allElementsBoundByIndex.first(where: { $0.isHittable })
             ?? app.scrollViews.firstMatch
-        // New sections can move the first suggestion below a small screen. Use
-        // its actual frame and short drags toward the viewport's centre rather
-        // than swiping whole screens past it and then returning to the top.
+        // Lazy grids do not expose offscreen members until they are scrolled
+        // into view. A missing element must not prevent the scroll that creates
+        // it. Once exposed, use its real frame for short, directed drags.
         for _ in 0..<12 {
-            if element.isHittable { return }
+            let exists = element.exists
+            if exists && element.isHittable { return }
             let viewport = scroll.frame.intersection(app.frame)
             guard !viewport.isEmpty else { break }
-            let target = element.frame
-            let below = target.isEmpty || target.midY > viewport.midY
+            let target = exists ? element.frame : .zero
+            let below = target.isEmpty ? !towardTop : target.midY > viewport.midY
             let distance = target.isEmpty ? viewport.height * 0.2 : abs(target.midY - viewport.midY)
             let fraction = min(CGFloat(0.30), max(CGFloat(0.08), distance / viewport.height))
             let startY = CGFloat(0.5) + (below ? fraction / 2 : -fraction / 2)
