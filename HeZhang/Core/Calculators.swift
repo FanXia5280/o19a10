@@ -17,7 +17,7 @@ public enum SplitCalculator {
     }
 
     static func validateParticipants(_ participants: [UUID]) throws {
-        guard (LedgerLimits.minimumMembers...LedgerLimits.maximumMembers).contains(participants.count) else {
+        guard (LedgerLimits.minimumParticipants...LedgerLimits.maximumParticipants).contains(participants.count) else {
             throw LedgerError.invalidParticipantCount
         }
         guard Set(participants).count == participants.count else { throw LedgerError.duplicateParticipants }

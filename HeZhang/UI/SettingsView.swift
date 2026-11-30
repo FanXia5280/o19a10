@@ -64,7 +64,8 @@ struct SettingsView: View {
             Section {
                 Label("无账号、无广告、无统计 SDK", systemImage: "hand.raised")
                 Label("金额以整数分计算，不丢零头", systemImage: "equal.circle")
-                Label("2–6 人 AA，每笔单独选参与者", systemImage: "person.2")
+                Label("账本 2–6 人，每笔由 1–6 人承担", systemImage: "person.2")
+                Label("多人 AA，或替一人全额垫付", systemImage: "person.crop.circle.badge.checkmark")
             } header: { Text("简单，也认真") } footer: {
                 Text("只有检查更新、下载 IPA 时会访问你设置的更新服务器；账本不会随请求上传。分享或导出包含成员姓名和消费详情，请自行保管。合账只做记录，不代收款、不发起转账。")
             }
@@ -167,7 +168,7 @@ enum LedgerExport {
         dateFormatter.calendar = Calendar(identifier: .gregorian)
         dateFormatter.timeZone = .current
         dateFormatter.dateFormat = "yyyy-MM-dd"
-        var rows: [[String]] = [["类型", "日期", "标题", "垫付/付款人", "分摊成员/收款人", "人民币金额", "分类", "备注"]]
+        var rows: [[String]] = [["类型", "日期", "标题", "垫付/付款人", "承担成员/收款人", "人民币金额", "分类", "备注"]]
         for expense in book.sortedExpenses {
             rows.append(["消费", dateFormatter.string(from: expense.date), expense.title,
                          book.member(expense.payerID)?.name ?? "",

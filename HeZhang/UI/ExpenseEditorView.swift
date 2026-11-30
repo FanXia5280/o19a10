@@ -9,12 +9,14 @@ struct ExpenseEditorView: View {
     @State private var amount: String
     @State private var payerID: UUID
     @State private var participantIDs: Set<UUID>
+    @State private var responsibilityMode: ResponsibilityMode
     @State private var category: ExpenseCategory
     @State private var date: Date
     @State private var note: String
     @State private var message: MessageAlert?
     @FocusState private var focused: Field?
     private enum Field { case amount, title, note }
+    private enum ResponsibilityMode: Equatable { case shared, single }
 
     init(book: LedgerBook, existing: Expense? = nil) {
         self.book = book
@@ -23,6 +25,7 @@ struct ExpenseEditorView: View {
         _amount = State(initialValue: existing.map { Money.format($0.amountCents).replacingOccurrences(of: ",", with: "") } ?? "")
         _payerID = State(initialValue: existing?.payerID ?? book.members.first?.id ?? UUID())
         _participantIDs = State(initialValue: Set(existing?.participantIDs ?? book.members.map(\.id)))
+        _responsibilityMode = State(initialValue: existing?.participantIDs.count == 1 ? .single : .shared)
         _category = State(initialValue: existing?.category ?? .food)
         _date = State(initialValue: existing?.date ?? Date())
         _note = State(initialValue: existing?.note ?? "")
@@ -33,9 +36,23 @@ struct ExpenseEditorView: View {
         guard let cents = try? Money.parse(amount) else { return [:] }
         return (try? SplitCalculator.shares(amountCents: cents, participants: orderedIDs)) ?? [:]
     }
+    private var hasValidParticipants: Bool {
+        if responsibilityMode == .single { return orderedIDs.count == LedgerLimits.minimumParticipants }
+        return (2...LedgerLimits.maximumParticipants).contains(orderedIDs.count)
+    }
     private var canSave: Bool {
         !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        (try? Money.parse(amount)) != nil && orderedIDs.count >= 2 && !store.recoveryRequired
+        (try? Money.parse(amount)) != nil && hasValidParticipants && !store.recoveryRequired
+    }
+    private var responsibilitySummary: String {
+        guard responsibilityMode == .single, orderedIDs.count == 1, let participantID = orderedIDs.first,
+              let participant = book.members.first(where: { $0.id == participantID }),
+              let payer = book.members.first(where: { $0.id == payerID }) else {
+            return "多人 AA 请选择至少 2 位承担者。付款人也可以不参与承担。"
+        }
+        if participantID == payerID { return "\(payer.name)自己付款、自己承担全额，不产生应收应付。" }
+        let fullAmount = (try? Money.parse(amount)).map { "¥\(Money.format($0))" } ?? "全额"
+        return "\(payer.name)先付，\(participant.name)承担全额；本笔记为\(participant.name) → \(payer.name) \(fullAmount)。"
     }
 
     var body: some View {
@@ -64,16 +81,21 @@ struct ExpenseEditorView: View {
                             }
                         }
                     }
+                    modePicker
                     VStack(alignment: .leading, spacing: 14) {
-                        SectionTitle(title: "谁先垫付", subtitle: "只能选择一位")
+                        SectionTitle(title: "谁先付款", subtitle: "只能选择一位")
                         memberGrid(payer: true)
                     }
                     VStack(alignment: .leading, spacing: 14) {
-                        SectionTitle(title: "一起分的人", subtitle: "已选 \(orderedIDs.count) / \(book.members.count) 人")
+                        SectionTitle(title: responsibilityMode == .single ? "谁承担全额" : "一起分摊的人")
+                        Text("已选 \(orderedIDs.count) / \(book.members.count) 人")
+                            .font(.caption).foregroundStyle(Theme.secondary)
+                            .accessibilityIdentifier("expense-participant-count")
                         memberGrid(payer: false)
-                        HStack(spacing: 7) {
+                        HStack(alignment: .top, spacing: 7) {
                             Image(systemName: "info.circle")
-                            Text("至少 2 人。垫付人也可以不参与分摊。")
+                            Text(responsibilitySummary)
+                                .accessibilityIdentifier("expense-responsibility-summary")
                         }.font(.caption).foregroundStyle(Theme.secondary)
                     }
                     if !shares.isEmpty { sharePreview }
@@ -112,9 +134,52 @@ struct ExpenseEditorView: View {
         }.presentationDragIndicator(.visible)
     }
 
+    private var modePicker: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionTitle(title: "这笔怎么承担？")
+            HStack(alignment: .top, spacing: 10) {
+                modeButton(.shared, title: "多人 AA", subtitle: "选择 2–6 位，精确分摊", symbol: "person.2", identifier: "expense-mode-aa")
+                modeButton(.single, title: "一人承担", subtitle: "替一人垫付，也可自己承担", symbol: "person", identifier: "expense-mode-advance")
+            }
+        }
+    }
+
+    private func modeButton(_ mode: ResponsibilityMode, title: String, subtitle: String,
+                            symbol: String, identifier: String) -> some View {
+        let selected = responsibilityMode == mode
+        return Button { selectMode(mode) } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                Label(title, systemImage: symbol).font(.subheadline.weight(.semibold))
+                Text(subtitle).font(.caption).foregroundStyle(Theme.secondary).fixedSize(horizontal: false, vertical: true)
+            }.frame(maxWidth: .infinity, minHeight: 66, alignment: .topLeading).padding(15)
+                .background(selected ? Theme.accent.opacity(0.09) : Theme.card, in: RoundedRectangle(cornerRadius: 20))
+                .overlay(RoundedRectangle(cornerRadius: 20).stroke(selected ? Theme.accent.opacity(0.4) : .clear))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(identifier)
+        .accessibilityLabel(title)
+        .accessibilityValue(selected ? "已选" : "未选")
+        .accessibilityHint(subtitle)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func selectMode(_ mode: ResponsibilityMode) {
+        focused = nil
+        responsibilityMode = mode
+        if mode == .single, orderedIDs.count != 1 {
+            // Default to another member for the common “I paid for a friend” case.
+            // Payer and bearer remain independently selectable, including the same person.
+            if let participant = book.members.first(where: { $0.id != payerID }) ?? book.members.first {
+                participantIDs = [participant.id]
+            }
+        } else if mode == .shared, orderedIDs.count < 2 {
+            participantIDs = Set(book.members.map(\.id))
+        }
+    }
+
     private var amountCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("垫付金额").font(.subheadline).foregroundStyle(Theme.secondary)
+            Text("付款金额").font(.subheadline).foregroundStyle(Theme.secondary)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("¥").font(.system(size: 30, weight: .medium, design: .rounded))
                 TextField("0.00", text: $amount)
@@ -122,7 +187,7 @@ struct ExpenseEditorView: View {
                     .keyboardType(.decimalPad).focused($focused, equals: .amount)
                     .font(.system(size: 46, weight: .semibold, design: .rounded))
                     .monospacedDigit().minimumScaleFactor(0.6)
-                    .accessibilityLabel("垫付金额，人民币")
+                    .accessibilityLabel("付款金额，人民币")
                     .onChange(of: amount) { _, value in if value.count > 12 { amount = String(value.prefix(12)) } }
             }
             Text("人民币 · 最多两位小数 · 单笔不超过 999,999.99 元")
@@ -132,10 +197,12 @@ struct ExpenseEditorView: View {
 
     private func memberGrid(payer: Bool) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 85), spacing: 10)], spacing: 10) {
-            ForEach(book.members) { member in
+            ForEach(Array(book.members.enumerated()), id: \.element.id) { index, member in
                 let selected = payer ? payerID == member.id : participantIDs.contains(member.id)
                 Button {
+                    focused = nil
                     if payer { payerID = member.id }
+                    else if responsibilityMode == .single { participantIDs = [member.id] }
                     else if selected { participantIDs.remove(member.id) }
                     else { participantIDs.insert(member.id) }
                 } label: {
@@ -152,7 +219,12 @@ struct ExpenseEditorView: View {
                     }.frame(maxWidth: .infinity).padding(.vertical, 14)
                         .background(selected ? Theme.accent.opacity(0.09) : Theme.card, in: RoundedRectangle(cornerRadius: 20))
                         .overlay(RoundedRectangle(cornerRadius: 20).stroke(selected ? Theme.accent.opacity(0.4) : .clear))
-                }.buttonStyle(.plain).accessibilityLabel("\(member.name)，\(selected ? "已选" : "未选")")
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("expense-\(payer ? "payer" : "participant")-\(index)")
+                .accessibilityLabel("\(member.name)，\(payer ? "付款人" : "承担者")")
+                .accessibilityValue(selected ? "已选" : "未选")
+                .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
     }
@@ -160,18 +232,20 @@ struct ExpenseEditorView: View {
     private var sharePreview: some View {
         VStack(alignment: .leading, spacing: 13) {
             HStack {
-                Label("分摊预览", systemImage: "equal.circle").font(.subheadline.weight(.semibold))
+                Label(orderedIDs.count == 1 ? "全额承担预览" : "分摊预览", systemImage: "equal.circle").font(.subheadline.weight(.semibold))
                 Spacer()
                 Text("精确到分").font(.caption).foregroundStyle(Theme.secondary)
             }
-            ForEach(book.members.filter { participantIDs.contains($0.id) }) { member in
+            ForEach(Array(book.members.enumerated()).filter { participantIDs.contains($0.element.id) }, id: \.element.id) { index, member in
                 HStack {
                     Text(member.name).font(.subheadline)
                     Spacer()
-                    Text("¥\(Money.format(shares[member.id] ?? 0))").font(.system(.subheadline, design: .rounded, weight: .medium)).monospacedDigit()
+                    Text("¥\(Money.format(shares[member.id] ?? 0))")
+                        .font(.system(.subheadline, design: .rounded, weight: .medium)).monospacedDigit()
+                        .accessibilityIdentifier("expense-share-\(index)")
                 }
             }
-            Text("不能整除的零头按成员顺序分配；合计始终等于垫付金额。")
+            Text(orderedIDs.count == 1 ? "一位承担者承担全部金额，不做均分。" : "不能整除的零头按成员顺序分配；合计始终等于付款金额。")
                 .font(.caption2).foregroundStyle(Theme.secondary).lineSpacing(3)
         }.cardSurface()
     }
@@ -216,15 +290,15 @@ struct ExpenseDetailView: View {
                                     .font(.subheadline).foregroundStyle(Theme.secondary)
                             }
                             VStack(spacing: 16) {
-                                detailRow("垫付人", book.member(expense.payerID)?.name ?? "未知成员")
+                                detailRow("付款人", book.member(expense.payerID)?.name ?? "未知成员")
                                 detailRow("分类", expense.category.title)
-                                detailRow("参与人数", "\(expense.participantIDs.count) 人")
+                                detailRow("承担方式", expense.participantIDs.count == 1 ? "一人全额承担" : "\(expense.participantIDs.count) 人 AA")
                                 if !expense.note.isEmpty { detailRow("备注", expense.note) }
                             }.cardSurface()
                             let ids = book.members.map(\.id).filter { expense.participantIDs.contains($0) }
                             let shares = (try? SplitCalculator.shares(amountCents: expense.amountCents, participants: ids)) ?? [:]
                             VStack(alignment: .leading, spacing: 16) {
-                                SectionTitle(title: "每人应分摊")
+                                SectionTitle(title: ids.count == 1 ? "全额承担者" : "每人应分摊")
                                 ForEach(book.members.filter { shares[$0.id] != nil }) { member in
                                     HStack(spacing: 12) {
                                         MemberAvatar(member: member, size: 34)
@@ -234,6 +308,16 @@ struct ExpenseDetailView: View {
                                     }
                                 }
                             }.cardSurface()
+                            if ids.count == 1, let participantID = ids.first {
+                                let payer = book.member(expense.payerID)?.name ?? "未知成员"
+                                let participant = book.member(participantID)?.name ?? "未知成员"
+                                Text(participantID == expense.payerID
+                                     ? "\(payer)自己付款、自己承担全额，本笔不产生应收应付。"
+                                     : "本笔由\(payer)先付、\(participant)承担全额，记为\(participant) → \(payer) ¥\(Money.format(expense.amountCents))。最终应转金额以结算页合并结果为准。")
+                                    .font(.caption).foregroundStyle(Theme.secondary)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .accessibilityIdentifier("expense-detail-responsibility")
+                            }
                             Button(role: .destructive) { confirmDelete = true } label: {
                                 Label("删除这笔账单", systemImage: "trash").font(.subheadline).padding(12)
                             }.disabled(store.recoveryRequired)

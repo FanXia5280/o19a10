@@ -110,7 +110,7 @@ struct BookEditorView: View {
                     } footer: { Text("删除会移除本账本全部消费和结清记录，建议先在设置中导出备份。") }
                 } else {
                     Section {
-                        Stepper(value: $count, in: 2...6) {
+                        Stepper(value: $count, in: LedgerLimits.minimumMembers...LedgerLimits.maximumMembers) {
                             HStack { Text("同行人数"); Spacer(); Text("\(count) 人").foregroundStyle(Theme.accent).monospacedDigit() }
                         }
                         ForEach(0..<count, id: \.self) { index in
@@ -122,7 +122,7 @@ struct BookEditorView: View {
                                     .onChange(of: names[index]) { _, value in if value.count > 16 { names[index] = String(value.prefix(16)) } }
                             }
                         }
-                    } header: { Text("一起分账的人") } footer: { Text("支持 2–6 人。每笔可单独选择参与者，不用所有人都参与。姓名需不同，方便核对。") }
+                    } header: { Text("账本里的成员") } footer: { Text("账本需有 2–6 位成员。每笔可选 1–6 位承担者：多人 AA，或由一人承担全额；付款人可以不参与承担。姓名需不同，方便核对。") }
                 }
             }
             .scrollContentBackground(.hidden).pageBackground()
@@ -177,10 +177,10 @@ private struct MembersView: View {
                             Button(role: .destructive) { memberToDelete = member } label: { Label("移除", systemImage: "trash") }
                         }
                     }
-                } footer: { Text("有历史记录的成员不能移除。增加成员不会改变旧账的参与者和分摊结果。") }
+                } footer: { Text("账本始终保留 2–6 位成员。有历史记录的成员不能移除。增加成员不会改变旧账的承担者和分摊结果。") }
                 Section {
                     Button { draft = ""; showAdd = true } label: { Label("添加同行成员", systemImage: "person.badge.plus") }
-                        .disabled(book.members.count >= 6 || store.recoveryRequired)
+                        .disabled(book.members.count >= LedgerLimits.maximumMembers || store.recoveryRequired)
                 }
             }
         }

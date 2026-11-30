@@ -2,8 +2,12 @@ import Foundation
 
 public enum LedgerLimits {
     public static let maximumAmountCents: Int64 = 99_999_999
+    /// A book always represents at least two people, independently of each expense.
     public static let minimumMembers = 2
     public static let maximumMembers = 6
+    /// A single member may bear the full expense, including when another member paid.
+    public static let minimumParticipants = 1
+    public static let maximumParticipants = 6
     public static let maximumBooks = 200
     public static let maximumExpensesPerBook = 10_000
     public static let maximumSettlementsPerBook = 10_000
@@ -46,8 +50,8 @@ public enum LedgerError: LocalizedError, Equatable {
         switch self {
         case .invalidAmount: return "请输入大于 0 的金额，最多保留两位小数。"
         case .amountTooLarge: return "单笔金额不能超过 ¥999,999.99。"
-        case .invalidParticipantCount: return "每笔消费需要选择 2–6 位分摊成员。"
-        case .duplicateParticipants: return "分摊成员不能重复。"
+        case .invalidParticipantCount: return "每笔消费需要选择 1–6 位承担成员。"
+        case .duplicateParticipants: return "承担成员不能重复。"
         case .unknownMember: return "账单中包含不属于此账本的成员。"
         case .invalidMemberCount: return "每个账本需要 2–6 位成员。"
         case .emptyName: return "名称不能为空。"

@@ -18,7 +18,7 @@ def main():
         return 2
     parser = tree_sitter.Parser(tree_sitter.Language(tree_sitter_swift.language()))
     failures = []
-    paths = sorted([ROOT / "Package.swift"] + list((ROOT / "HeZhang").rglob("*.swift")) + list((ROOT / "Tests").rglob("*.swift")) + list((ROOT / "UITests").rglob("*.swift")))
+    paths = sorted([ROOT / "Package.swift"] + list((ROOT / "HeZhang").rglob("*.swift")) + list((ROOT / "Tests").rglob("*.swift")) + list((ROOT / "AppTests").rglob("*.swift")) + list((ROOT / "UITests").rglob("*.swift")))
     for path in paths:
         data = path.read_bytes()
         tree = parser.parse(data)

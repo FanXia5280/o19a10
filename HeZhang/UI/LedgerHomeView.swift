@@ -188,7 +188,7 @@ struct LedgerHomeView: View {
                     .font(.system(size: 39, weight: .bold, design: .rounded)).tracking(-1.4)
                 Spacer()
             }
-            Text("聚餐、旅行、日常小聚。\n一人先付，2–6 人一起分。")
+            Text("聚餐、旅行、日常小聚。\n账本 2–6 人，多人 AA 或替一人垫付。")
                 .font(.subheadline).foregroundStyle(Theme.secondary).lineSpacing(6)
             ZStack {
                 RoundedRectangle(cornerRadius: 36).fill(Theme.lime.gradient)
@@ -229,6 +229,16 @@ struct LedgerHomeView: View {
 struct ExpenseRow: View {
     let expense: Expense
     let book: LedgerBook
+
+    private var responsibility: String {
+        let payer = book.member(expense.payerID)?.name ?? "未知成员"
+        if expense.participantIDs.count == 1, let participantID = expense.participantIDs.first {
+            let participant = book.member(participantID)?.name ?? "未知成员"
+            return participantID == expense.payerID ? "\(payer)自己承担全额" : "\(payer)垫付 · \(participant)承担全额"
+        }
+        return "\(payer)垫付 · \(expense.participantIDs.count) 人 AA"
+    }
+
     var body: some View {
         HStack(spacing: 14) {
             Image(systemName: expense.category.symbol)
@@ -237,8 +247,9 @@ struct ExpenseRow: View {
                 .background(expense.category.tintColor, in: RoundedRectangle(cornerRadius: 18))
             VStack(alignment: .leading, spacing: 5) {
                 Text(expense.title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                Text("\(book.member(expense.payerID)?.name ?? "未知成员")垫付 · \(expense.participantIDs.count) 人 AA")
-                    .font(.caption).foregroundStyle(Theme.secondary).lineLimit(1)
+                Text(responsibility)
+                    .font(.caption).foregroundStyle(Theme.secondary).lineLimit(2)
+                    .accessibilityIdentifier("expense-row-responsibility-\(expense.id.uuidString)")
             }
             Spacer(minLength: 6)
             Text("¥\(Money.format(expense.amountCents))")

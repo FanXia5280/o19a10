@@ -47,8 +47,8 @@ final class MoneyAndCalculationTests: XCTestCase {
         XCTAssertEqual(Money.format(Int64.max), "92233720368547758.07")
     }
 
-    func testSplitsForEverySupportedMemberCountConserveEveryFen() throws {
-        for count in 2...6 {
+    func testSplitsForEverySupportedParticipantCountConserveEveryFen() throws {
+        for count in LedgerLimits.minimumParticipants...LedgerLimits.maximumParticipants {
             let ids = members(count).map(\.id)
             let amounts: [Int64] = [1, 2, 7, 100, 101, 36_801, LedgerLimits.maximumAmountCents]
             for amount in amounts {
@@ -67,7 +67,7 @@ final class MoneyAndCalculationTests: XCTestCase {
         XCTAssertThrowsError(try SplitCalculator.shares(amountCents: 100, participants: [ids[0], ids[0]])) {
             XCTAssertEqual($0 as? LedgerError, .duplicateParticipants)
         }
-        for invalid in [[], [ids[0]], ids + [UUID()]] {
+        for invalid in [[], ids + [UUID()]] {
             XCTAssertThrowsError(try SplitCalculator.shares(amountCents: 100, participants: invalid))
         }
         XCTAssertThrowsError(try SplitCalculator.shares(amountCents: 0, participants: Array(ids.prefix(2))))

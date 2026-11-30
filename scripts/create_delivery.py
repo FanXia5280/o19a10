@@ -4,7 +4,7 @@ import hashlib
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-INCLUDE = ["HeZhang", "Tests", "UITests", "scripts", "docs", ".github", "README.md", "project.yml", "Package.swift", ".gitignore", ".gitattributes"]
+INCLUDE = ["HeZhang", "Tests", "AppTests", "UITests", "scripts", "docs", ".github", "README.md", "project.yml", "Package.swift", ".gitignore", ".gitattributes"]
 
 
 def main():

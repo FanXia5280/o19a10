@@ -2,8 +2,7 @@ import SwiftUI
 
 struct SettlementView: View {
     @EnvironmentObject private var store: LedgerStore
-    @State private var showBooks = false
-    @State private var transfer: TransferSuggestion?
+    @State private var presentedSheet: SettlementSheet?
     @State private var deleting: Settlement?
     @State private var message: MessageAlert?
 
@@ -22,6 +21,15 @@ struct SettlementView: View {
                         if !suggestions.isEmpty {
                             VStack(alignment: .leading, spacing: 16) {
                                 SectionTitle(title: "这样转，就清楚了", subtitle: "\(suggestions.count) 笔建议")
+                                Button { shareImage(suggestions, book: book) } label: {
+                                    Label("分享全部结算", systemImage: "square.and.arrow.up")
+                                        .font(.subheadline.weight(.semibold))
+                                        .frame(maxWidth: .infinity).padding(14)
+                                        .foregroundStyle(Theme.accent)
+                                        .background(Theme.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("share-all-settlements")
                                 ForEach(suggestions) { item in transferCard(item, book: book) }
                                 Text("按所有消费与已记录转账合并计算。请先在线下完成转账，再记录；本 App 不会发起付款。")
                                     .font(.caption).foregroundStyle(Theme.secondary).lineSpacing(4)
@@ -41,12 +49,18 @@ struct SettlementView: View {
         .pageBackground().navigationTitle("结算").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { showBooks = true } label: { Image(systemName: "square.stack") }.accessibilityLabel("切换账本")
+                Button { presentedSheet = .books } label: { Image(systemName: "square.stack") }.accessibilityLabel("切换账本")
             }
         }
-        .sheet(isPresented: $showBooks) { BookPickerView() }
-        .sheet(item: $transfer) { item in
-            if let book = store.selectedBook { RecordTransferView(book: book, suggestion: item) }
+        .sheet(item: $presentedSheet) { sheet in
+            switch sheet {
+            case .books:
+                BookPickerView()
+            case .transfer(let book, let suggestion):
+                RecordTransferView(book: book, suggestion: suggestion)
+            case .image(let snapshot):
+                SettlementShareView(snapshot: snapshot)
+            }
         }
         .confirmationDialog("删除这笔已记录转账？删除不会退回实际付款，结算余额会重新计算。", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
             Button("删除转账记录", role: .destructive) {
@@ -95,13 +109,46 @@ struct SettlementView: View {
                     VStack(spacing: 6) { MemberAvatar(member: to); Text(to.name).font(.caption).lineLimit(1) }
                 }
             }
-            Button { transfer = item } label: {
-                Label("记录已转账", systemImage: "checkmark")
-                    .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(13)
-                    .foregroundStyle(Theme.accent)
-                    .background(Theme.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 15))
-            }.buttonStyle(.plain).disabled(store.recoveryRequired)
+            HStack(spacing: 10) {
+                Button { presentedSheet = .transfer(book: book, suggestion: item) } label: {
+                    Label("记录已转账", systemImage: "checkmark")
+                        .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(13)
+                        .foregroundStyle(Theme.accent)
+                        .background(Theme.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 15))
+                }.buttonStyle(.plain).disabled(store.recoveryRequired)
+                Button { shareImage([item], book: book) } label: {
+                    Label("分享图片", systemImage: "square.and.arrow.up")
+                        .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(13)
+                        .foregroundStyle(Theme.accent)
+                        .background(Theme.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 15))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("分享这笔结算建议图片")
+                .accessibilityIdentifier("share-transfer")
+            }
         }.cardSurface()
+    }
+
+    private func shareImage(_ suggestions: [TransferSuggestion], book: LedgerBook) {
+        do {
+            // Capture only the names, directions, amounts and date needed for the image.
+            // Opening, cancelling or completing a share never writes a settlement.
+            presentedSheet = .image(try SettlementShareSnapshot(book: book, suggestions: suggestions))
+        } catch { message = MessageAlert(error, title: "无法生成结算图片") }
+    }
+
+    private enum SettlementSheet: Identifiable {
+        case books
+        case transfer(book: LedgerBook, suggestion: TransferSuggestion)
+        case image(SettlementShareSnapshot)
+
+        var id: String {
+            switch self {
+            case .books: return "books"
+            case .transfer(let book, let suggestion): return "transfer:\(book.id):\(suggestion.id)"
+            case .image(let snapshot): return "image:\(snapshot.id)"
+            }
+        }
     }
 
     private func memberBalances(_ book: LedgerBook, balances: [UUID: Int64]) -> some View {
