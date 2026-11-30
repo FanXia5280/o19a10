@@ -66,8 +66,8 @@ enum SettlementImageError: LocalizedError {
 /// six-member plan. No screen geometry, scroll view or fixed height is involved.
 @MainActor
 enum SettlementImageRenderer {
-    static let canvasWidth: CGFloat = 420
-    static let renderScale: CGFloat = 3
+    static let canvasWidth: CGFloat = 480
+    static let renderScale: CGFloat = 4
 
     static func render(book: LedgerBook, suggestions: [TransferSuggestion], date: Date = Date()) throws -> UIImage {
         try render(snapshot: SettlementShareSnapshot(book: book, suggestions: suggestions, date: date))

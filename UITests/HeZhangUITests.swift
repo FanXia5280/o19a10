@@ -181,7 +181,7 @@ final class HeZhangUITests: XCTestCase {
         attachScreenshot(app, name: "11-ledger-image-preview")
         let share = app.buttons["share-ledger-image"]
         waitUntilHittable(share); share.tap()
-        let cancel = app.buttons.matching(NSPredicate(format: "label IN %@", ["关闭", "Close", "取消", "Cancel", "完成", "Done"])).firstMatch
+        let cancel = app.buttons.matching(NSPredicate(format: "label IN %@", ["关闭", "Close", "取消", "Cancel"])).firstMatch
         guard cancel.waitForExistence(timeout: 10) else {
             let hierarchy = app.debugDescription
             attachScreenshot(app, name: "ledger-image-share-sheet-unavailable")

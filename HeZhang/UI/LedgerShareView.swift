@@ -116,8 +116,8 @@ enum LedgerImageError: LocalizedError {
 /// both the page height and the live bitmap count remain bounded for large books.
 @MainActor
 enum LedgerImageRenderer {
-    static let width: CGFloat = 420
-    static let scale: CGFloat = 3
+    static let width: CGFloat = 480
+    static let scale: CGFloat = 4
     static let maximumHeight: CGFloat = 2000
     private static let margin: CGFloat = 26
     private static let gap: CGFloat = 12
