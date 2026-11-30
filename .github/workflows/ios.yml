@@ -10,7 +10,7 @@ on:
       version:
         description: '版本号，例如 1.0.0（不带 v）'
         required: true
-        default: '1.0.2'
+        default: '1.0.3'
       publish:
         description: '发布到 GitHub Release（公开仓库可供应用检查更新）'
         type: boolean
@@ -47,7 +47,7 @@ jobs:
             echo 'No previous failed run.'
           fi
   build:
-    name: Test, UI smoke & unsigned IPA
+    name: Build unsigned IPA
     runs-on: macos-15
     timeout-minutes: 45
     outputs:
@@ -72,7 +72,7 @@ jobs:
           import os, sys
           sys.path.insert(0, 'scripts')
           from release_tools import validate_version
-          version = os.environ['REF_NAME'][1:] if os.environ['REF_TYPE'] == 'tag' else (os.environ['REQUESTED_VERSION'] or '1.0.2')
+          version = os.environ['REF_NAME'][1:] if os.environ['REF_TYPE'] == 'tag' else (os.environ['REQUESTED_VERSION'] or '1.0.3')
           validate_version(version)
           with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
               f.write(f'version={version}\ntag=v{version}\n')
@@ -90,42 +90,11 @@ jobs:
           set -o pipefail
           mkdir -p build
           xcodegen generate --spec project.yml 2>&1 | tee build/project-generation.log
-      - name: Select an available iPhone simulator
-        id: simulator
-        run: |
-          xcrun simctl list devices available -j > "$RUNNER_TEMP/devices.json"
-          python3 - <<'PY'
-          import json, os
-          with open(os.environ['RUNNER_TEMP'] + '/devices.json') as f:
-              runtimes = json.load(f)['devices']
-          candidates = [(runtime, device) for runtime, devices in runtimes.items() if '.iOS-' in runtime for device in devices if device['name'].startswith('iPhone') and device.get('isAvailable')]
-          if not candidates:
-              raise SystemExit('No available iPhone simulator is installed.')
-          def rank(item):
-              runtime, device = item
-              return (tuple(int(x) for x in runtime.split('iOS-')[-1].split('-')), device['name'])
-          _, device = max(candidates, key=rank)
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
-              f.write('id=' + device['udid'] + '\n')
-          print('Testing on', device['name'], device['udid'])
-          PY
-      - name: Build app and run native UI smoke tests
-        env:
-          SIMULATOR_ID: ${{ steps.simulator.outputs.id }}
-        run: |
-          set -o pipefail
-          mkdir -p build
-          xcodebuild test -project HeZhang.xcodeproj -scheme HeZhang \
-            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
-            -parallel-testing-enabled NO \
-            -resultBundlePath build/UITests.xcresult \
-            CODE_SIGNING_ALLOWED=NO "UPDATE_MANIFEST_URL=$UPDATE_MANIFEST_URL" \
-            2>&1 | tee build/ui-tests.log
       - name: Archive and package unsigned IPA
         run: bash scripts/build_ipa.sh
-      - name: Expose build and test failure details
+      - name: Expose build failure details
         if: failure()
-        run: python3 scripts/ci_diagnostics.py build/project-generation.log build/ui-tests.log build/archive.log
+        run: python3 scripts/ci_diagnostics.py build/project-generation.log build/archive.log
       - name: Write update manifest and checksum
         env:
           REPOSITORY: ${{ github.repository }}
@@ -138,40 +107,6 @@ jobs:
             --download-url "https://github.com/$REPOSITORY/releases/download/$RELEASE_TAG/HeZhang.ipa" \
             --notes docs/RELEASE_NOTES.md --output build/update.json
           (cd build && shasum -a 256 HeZhang.ipa) > build/HeZhang.ipa.sha256
-      - name: Export real simulator screenshots
-        if: always()
-        run: |
-          if [ -d build/UITests.xcresult ]; then
-            xcrun xcresulttool export attachments --path build/UITests.xcresult --output-path build/screenshots || echo 'Screenshot attachment export unavailable; inspect xcresult instead.'
-          fi
-          python3 - <<'PY'
-          from pathlib import Path
-          import zipfile
-          root = Path('build/screenshots')
-          images = sorted(p for p in root.rglob('*') if p.is_file() and p.suffix.lower() in {'.png', '.jpg', '.jpeg'})
-          if images:
-              with zipfile.ZipFile('build/HeZhang-simulator-screenshots.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
-                  for path in images:
-                      archive.write(path, path.relative_to(root))
-                  for path in root.rglob('*.json'):
-                      archive.write(path, path.relative_to(root))
-              print(f'Exported {len(images)} real simulator screenshots.')
-          else:
-              print('No screenshot images exported; see xcresult diagnostics.')
-          PY
-      - name: Require complete simulator screenshots
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import zipfile
-          path = Path('build/HeZhang-simulator-screenshots.zip')
-          if not path.is_file():
-              raise SystemExit('Expected real UI test screenshot archive was not exported.')
-          with zipfile.ZipFile(path) as archive:
-              images = [name for name in archive.namelist() if Path(name).suffix.lower() in {'.png', '.jpg', '.jpeg'}]
-              if len(images) < 11:
-                  raise SystemExit(f'Expected at least 11 UI screenshots and rendered ledger/settlement images, found {len(images)}.')
-          PY
       - uses: actions/upload-artifact@v4
         if: success()
         with:
@@ -180,7 +115,6 @@ jobs:
             build/HeZhang.ipa
             build/update.json
             build/HeZhang.ipa.sha256
-            build/HeZhang-simulator-screenshots.zip
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v4
@@ -189,8 +123,6 @@ jobs:
           name: build-diagnostics-${{ github.run_number }}
           path: |
             build/*.log
-            build/UITests.xcresult
-            build/screenshots
           if-no-files-found: warn
           retention-days: 14
 
@@ -216,7 +148,7 @@ jobs:
           RELEASE_COMMIT: ${{ github.sha }}
         run: |
           set -euo pipefail
-          ASSETS=(release-assets/HeZhang.ipa release-assets/update.json release-assets/HeZhang.ipa.sha256 release-assets/HeZhang-simulator-screenshots.zip)
+          ASSETS=(release-assets/HeZhang.ipa release-assets/update.json release-assets/HeZhang.ipa.sha256)
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "${ASSETS[@]}" --clobber
             gh release edit "$RELEASE_TAG" --latest

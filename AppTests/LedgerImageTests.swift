@@ -32,7 +32,7 @@ final class LedgerImageTests: XCTestCase {
         attach(image, name: "09-ledger-share-image")
     }
 
-    func testLongNamesAndManyRecordsPaginateWithEveryRecordExactlyOnce() async throws {
+    func testLongNamesAndManyRecordsRenderAsSingleFullPage() async throws {
         let people = (0..<6).map { Member(name: "\($0)" + String(repeating: "名", count: 23), colorIndex: $0) }
         let date = Date(timeIntervalSince1970: 1_796_000_000)
         let expenses = (0..<18).map { index in
@@ -45,7 +45,7 @@ final class LedgerImageTests: XCTestCase {
         let before = book
         let snapshot = try LedgerImageSnapshot(book: book, date: date)
         let pages = try await LedgerImageRenderer.pages(for: snapshot)
-        XCTAssertGreaterThan(pages.count, 2)
+        XCTAssertEqual(pages.count, 1)
         let ids = pages.flatMap { $0.blocks.map(\.id) }
         XCTAssertEqual(ids, snapshot.blocks.map(\.id))
         XCTAssertEqual(Set(ids).count, ids.count)
@@ -53,12 +53,11 @@ final class LedgerImageTests: XCTestCase {
         XCTAssertEqual(ids.filter { $0 == "settlement-\(record.id.uuidString)" }.count, 1)
         XCTAssertTrue(pages.map(\.text).joined().contains(people[5].name))
         XCTAssertFalse(pages.map(\.text).joined().contains("私人备注"))
-        for page in pages { XCTAssertLessThanOrEqual(page.height, LedgerImageRenderer.maximumHeight) }
-        let last = try XCTUnwrap(pages.last)
-        let image = try LedgerImageRenderer.render(snapshot: snapshot, page: last, totalPages: pages.count)
+        let page = try XCTUnwrap(pages.first)
+        let image = try LedgerImageRenderer.render(snapshot: snapshot, page: page, totalPages: pages.count)
         try assertPNG(image)
         XCTAssertEqual(book, before)
-        attach(image, name: "10-ledger-share-page-image")
+        attach(image, name: "10-ledger-share-full-image")
     }
 
     func testEmptyBookHasShareableOverviewAndMemberSummaries() async throws {
@@ -87,7 +86,6 @@ final class LedgerImageTests: XCTestCase {
         let decoded = try XCTUnwrap(UIImage(data: data)?.cgImage, file: file, line: line)
         XCTAssertEqual(decoded.width, Int(LedgerImageRenderer.width * LedgerImageRenderer.scale), file: file, line: line)
         XCTAssertGreaterThan(decoded.height, 200, file: file, line: line)
-        XCTAssertLessThanOrEqual(decoded.height, Int(LedgerImageRenderer.maximumHeight * LedgerImageRenderer.scale), file: file, line: line)
     }
     private func attach(_ image: UIImage, name: String) {
         let attachment = XCTAttachment(image: image)

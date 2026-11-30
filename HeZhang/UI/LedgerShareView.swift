@@ -103,22 +103,18 @@ struct LedgerImagePage: Identifiable {
 
 enum LedgerImageError: LocalizedError {
     case renderingFailed
-    case recordTooTall
     var errorDescription: String? {
         switch self {
         case .renderingFailed: return "账本图片暂时生成失败，请重试。"
-        case .recordTooTall: return "这笔记录的内容过长，暂时无法生成图片。请检查记录后重试。"
         }
     }
 }
 
-/// Measures and draws the same text with UIKit. A whole record stays on one page;
-/// both the page height and the live bitmap count remain bounded for large books.
+/// Measures and draws the whole book with UIKit as a single, full-height image.
 @MainActor
 enum LedgerImageRenderer {
     static let width: CGFloat = 480
-    static let scale: CGFloat = 4
-    static let maximumHeight: CGFloat = 2000
+    static let scale: CGFloat = 5
     private static let margin: CGFloat = 26
     private static let gap: CGFloat = 12
     private static let footer: CGFloat = 70
@@ -129,25 +125,16 @@ enum LedgerImageRenderer {
 
     static func pages(for snapshot: LedgerImageSnapshot) async throws -> [LedgerImagePage] {
         let header = headerHeight(snapshot)
-        var pages: [LedgerImagePage] = []
-        var blocks: [LedgerImageBlock] = []
         var used = header
         for (index, block) in snapshot.blocks.enumerated() {
             if index % 64 == 0 { await Task.yield(); try Task.checkCancellation() }
-            let height = blockHeight(block)
-            guard header + height + gap + footer <= maximumHeight else { throw LedgerImageError.recordTooTall }
-            if !blocks.isEmpty && used + height + gap + footer > maximumHeight {
-                pages.append(.init(id: pages.count, blocks: blocks, height: ceil(used + footer)))
-                blocks = []; used = header
-            }
-            blocks.append(block); used += height + gap
+            used += blockHeight(block) + gap
         }
-        if !blocks.isEmpty { pages.append(.init(id: pages.count, blocks: blocks, height: ceil(used + footer))) }
-        return pages
+        return [.init(id: 0, blocks: snapshot.blocks, height: ceil(used + footer))]
     }
 
     static func render(snapshot: LedgerImageSnapshot, page: LedgerImagePage, totalPages: Int) throws -> UIImage {
-        guard page.height > 0, page.height <= maximumHeight, totalPages > 0 else { throw LedgerImageError.renderingFailed }
+        guard page.height > 0, totalPages > 0 else { throw LedgerImageError.renderingFailed }
         let format = UIGraphicsImageRendererFormat()
         format.scale = scale; format.opaque = true
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: width, height: page.height), format: format)
@@ -172,7 +159,7 @@ enum LedgerImageRenderer {
                 y += height + gap
             }
             y += 8
-            y += draw(.init("第 \(page.id + 1) / \(totalPages) 张 · 全部账本记录，不含备注", .caption), x: margin, y: y, width: width - margin * 2) + 7
+            y += draw(.init("全部账本记录，不含备注", .caption), x: margin, y: y, width: width - margin * 2) + 7
             _ = draw(.init("仅供核对 · 分享不会改变账目或记录付款", .caption), x: margin, y: y, width: width - margin * 2)
         }
     }

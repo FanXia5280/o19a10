@@ -3,7 +3,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
-APP_VERSION="${APP_VERSION:-1.0.2}"
+APP_VERSION="${APP_VERSION:-1.0.3}"
 BUILD_NUMBER="${BUILD_NUMBER:-1}"
 UPDATE_MANIFEST_URL="${UPDATE_MANIFEST_URL:-https://github.com/FanXia5280/o19a10/releases/latest/download/update.json}"
 export APP_VERSION BUILD_NUMBER UPDATE_MANIFEST_URL

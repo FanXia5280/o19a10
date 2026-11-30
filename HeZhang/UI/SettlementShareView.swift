@@ -67,7 +67,7 @@ enum SettlementImageError: LocalizedError {
 @MainActor
 enum SettlementImageRenderer {
     static let canvasWidth: CGFloat = 480
-    static let renderScale: CGFloat = 4
+    static let renderScale: CGFloat = 5
 
     static func render(book: LedgerBook, suggestions: [TransferSuggestion], date: Date = Date()) throws -> UIImage {
         try render(snapshot: SettlementShareSnapshot(book: book, suggestions: suggestions, date: date))
