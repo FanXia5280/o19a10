@@ -52,7 +52,10 @@ final class HeZhangUITests: XCTestCase {
         confirmTransfer.tap()
         let dismissed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: confirmTransfer)
         XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 10), .completed)
-        XCTAssertTrue(app.staticTexts["这一刻，账已平"].waitForExistence(timeout: 5))
+        let balanced = app.staticTexts["这一刻，账已平"]
+        for _ in 0..<4 where !balanced.isHittable { app.swipeDown() }
+        XCTAssertTrue(balanced.waitForExistence(timeout: 5))
+        XCTAssertTrue(balanced.isHittable)
         let transferHistory = app.staticTexts["已经转过的账"]
         for _ in 0..<5 where !transferHistory.isHittable { app.swipeUp() }
         XCTAssertTrue(transferHistory.waitForExistence(timeout: 5))

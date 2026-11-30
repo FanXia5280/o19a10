@@ -156,6 +156,19 @@ jobs:
           else:
               print('No screenshot images exported; see xcresult diagnostics.')
           PY
+      - name: Require complete simulator screenshots
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile
+          path = Path('build/HeZhang-simulator-screenshots.zip')
+          if not path.is_file():
+              raise SystemExit('Expected real UI test screenshot archive was not exported.')
+          with zipfile.ZipFile(path) as archive:
+              images = [name for name in archive.namelist() if Path(name).suffix.lower() in {'.png', '.jpg', '.jpeg'}]
+              if len(images) < 4:
+                  raise SystemExit(f'Expected at least 4 real UI test screenshots, found {len(images)}.')
+          PY
       - uses: actions/upload-artifact@v4
         if: success()
         with:
@@ -200,10 +213,7 @@ jobs:
           RELEASE_COMMIT: ${{ github.sha }}
         run: |
           set -euo pipefail
-          ASSETS=(release-assets/HeZhang.ipa release-assets/update.json release-assets/HeZhang.ipa.sha256)
-          if [ -f release-assets/HeZhang-simulator-screenshots.zip ]; then
-            ASSETS+=(release-assets/HeZhang-simulator-screenshots.zip)
-          fi
+          ASSETS=(release-assets/HeZhang.ipa release-assets/update.json release-assets/HeZhang.ipa.sha256 release-assets/HeZhang-simulator-screenshots.zip)
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "${ASSETS[@]}" --clobber
             gh release edit "$RELEASE_TAG" --latest
