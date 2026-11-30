@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Expose actual build/test failure lines as readable GitHub check annotations."""
+"""Expose actionable build/test failures with context in public check annotations."""
 from __future__ import annotations
 
 import argparse
@@ -13,25 +13,24 @@ def main() -> None:
     parser.add_argument('logs', nargs='+', type=Path)
     args = parser.parse_args()
     seen: set[str] = set()
+    pattern = re.compile(r'error:|Test Case .+ failed|Testing failed:|Failed to (?:build|launch|install)|Timed out waiting', re.I)
     for path in args.logs:
         if not path.is_file():
             continue
         lines = path.read_text(errors='replace').splitlines()
-        matches = [i for i, line in enumerate(lines) if re.search(
-            r'error:|failed|timed out|XCTAssert|Assertion Failure|Testing failed|Failed to', line, re.I
-        )]
-        selected = set()
-        for index in matches[-35:]:
-            selected.update(range(max(0, index - 3), index + 1))
-        if not selected:
-            selected.update(range(max(0, len(lines) - 15), len(lines)))
-        for index in sorted(selected):
-            text = lines[index].strip()[:2200]
-            if text and text not in seen:
-                seen.add(text)
-                escaped = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
-                print(f'::{args.level} title={path.name}::{escaped}')
-        print(f'{path.name}: inspected {len(lines)} log lines, {len(matches)} failure matches.')
+        matches = [i for i, line in enumerate(lines) if pattern.search(line)]
+        # One annotation per failure keeps the original error and preceding UI actions
+        # together; GitHub otherwise truncates a flood of one-line annotations.
+        for index in matches[:8]:
+            if lines[index] in seen:
+                continue
+            seen.add(lines[index])
+            context = '\n'.join(lines[max(0, index - 10):min(len(lines), index + 3)])[:16000]
+            escaped = context.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+            print(f'::{args.level} title={path.name}:{index + 1}::{escaped}')
+        if not matches:
+            print('\n'.join(lines[-15:]))
+        print(f'{path.name}: inspected {len(lines)} log lines, {len(matches)} actionable failure matches.')
 
 
 if __name__ == '__main__':

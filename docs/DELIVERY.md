@@ -26,16 +26,25 @@
 
 用于 IPA 打包测试的 Mach-O 标记文件只是临时测试夹具，会在测试结束后清理；**没有将夹具打包为用户可安装产物**。
 
-## 尚未执行：必须接 GitHub / Mac 后验证
+## GitHub 接入与实际 CI
 
-1. `swift test`：已提供 **40 个 XCTest 方法**（记账核心 30 个，更新契约 10 个），当前没有 Swift 工具链，不能声称通过。
-2. `xcodegen generate` 与 `xcodebuild test`：编译所有原生页面，跑 **2 个 UI 端到端测试**，产生真实模拟器截图和 xcresult。
-3. iPhoneOS Release archive → 未签名 IPA → manifest → GitHub Release：流程已配置，但本机不能执行。
-4. iOS 26 真机 Liquid Glass、iPad / 大字号 / VoiceOver 体验与性能检查。
-5. 你的 LCsign 版本是否出现在系统分享菜单、签名安装，以及保持 Bundle ID 的覆盖升级 / 数据保留。
-6. 实际更新服务器、离线 / 证书错误 / 取消下载 / hash 不符 / 私有仓库 404 等设备场景。
+公开仓库：[FanXia5280/o19a10](https://github.com/FanXia5280/o19a10)。仓库专用 Deploy key 已验证可写，源码已推送；默认更新源为该仓库的公开 Release。
 
-目标公开仓库已指定为 [FanXia5280/o19a10](https://github.com/FanXia5280/o19a10)，默认更新源已接到该仓库的公开 Release。首次接入时仍待可写 SSH Deploy key 授权，尚没有真实 IPA；后续以 [Actions](https://github.com/FanXia5280/o19a10/actions) 日志和真机结果为准修正问题，再交付可签名 IPA。不要在聊天或源码中放入私钥。
+- [首轮 CI #1](https://github.com/FanXia5280/o19a10/actions/runs/46345467746)：Python 检查、Swift Package 测试、XcodeGen 生成均通过；App 和 UI 测试已在模拟器中运行。整组 UI 测试失败，未进入 IPA archive。
+- 首轮真实错误为消费标题输入时 `Neither element nor any descendant has keyboard focus`；演示与深色模式测试通过。不能将部分测试通过写成整组通过。
+- 修复提交 `af12e26`：输入金额后先用键盘“完成”收键盘，再等待标题可点击；保存与转账确认同样等待可点击。Debug UI 测试固定从浅色开始，并顺序运行。
+- [修复验证 CI #3](https://github.com/FanXia5280/o19a10/actions/runs/46347375923)：Swift 单元测试和工程生成通过；消费录入已通过，转账表单确认操作在半屏 Form 下方，UI 测试第 47 行等待按钮存在超时；整组 UI 测试失败，archive 未运行。
+- 后续修复：转账确认改为原生导航栏操作，在半屏弹窗中即可提交；UI 测试等待表单出现、提交后关闭，并断言结清状态。诊断注释将错误和前后操作合并展示，避免网页省略关键上下文。下一轮完整 CI 仍待验证。
+
+## 仍待完成的验证
+
+1. 修复后的完整 `xcodebuild test`：**2 个 UI 端到端测试**全部通过。
+2. iPhoneOS Release archive → 未签名 IPA → manifest → GitHub Release，并独立下载核对大小、SHA-256、plist、arm64 Mach-O 与设备平台。
+3. iOS 26 真机 Liquid Glass、iPad / 大字号 / VoiceOver 体验与性能检查。
+4. 你的 LCsign 版本是否出现在系统分享菜单、签名安装，以及保持 Bundle ID 的覆盖升级 / 数据保留。
+5. 实际更新源以及离线 / 证书错误 / 取消下载 / hash 不符等设备场景。
+
+目前尚无已验证的真实 IPA，后续以 [Actions](https://github.com/FanXia5280/o19a10/actions) 日志和真机结果为准更新记录。
 
 ## 原生更新限制
 

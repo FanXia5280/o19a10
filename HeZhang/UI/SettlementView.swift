@@ -180,15 +180,18 @@ private struct RecordTransferView: View {
                     }
                     DatePicker("实际转账日期", selection: $date, in: ...Date(), displayedComponents: .date)
                 } header: { Text("记录一笔真实发生的转账") } footer: { Text("本次建议 ¥\(Money.format(suggestion.amountCents))，也可以只记录一部分。记录不会发起支付，请确认对方已经收到。") }
-                Section {
-                    Button { save() } label: { Label("确认已在线下转账", systemImage: "checkmark.circle").frame(maxWidth: .infinity) }
-                        .disabled((try? Money.parseSettlement(amount)) == nil || store.recoveryRequired)
-                        .accessibilityIdentifier("confirm-transfer")
-                }
             }
             .scrollContentBackground(.hidden).pageBackground()
             .navigationTitle("记录转账").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("记录") { save() }
+                        .disabled((try? Money.parseSettlement(amount)) == nil || store.recoveryRequired)
+                        .accessibilityLabel("确认已在线下转账")
+                        .accessibilityIdentifier("confirm-transfer")
+                }
+            }
             .alert(item: $message) { Alert(title: Text($0.title), message: Text($0.message), dismissButton: .default(Text("知道了"))) }
         }.presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
     }

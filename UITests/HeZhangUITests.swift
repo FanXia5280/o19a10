@@ -42,12 +42,17 @@ final class HeZhangUITests: XCTestCase {
         attachScreenshot(app, name: "01-ledger-light")
         app.tabBars.buttons["结算"].tap()
         XCTAssertTrue(app.staticTexts["这样转，就清楚了"].waitForExistence(timeout: 5))
-        app.buttons["记录已转账"].firstMatch.tap()
+        let recordTransfer = app.buttons["记录已转账"].firstMatch
+        waitUntilHittable(recordTransfer)
+        recordTransfer.tap()
+        XCTAssertTrue(app.navigationBars["记录转账"].waitForExistence(timeout: 10))
         let confirmTransfer = app.buttons["confirm-transfer"]
-        XCTAssertTrue(confirmTransfer.waitForExistence(timeout: 5))
-        for _ in 0..<3 where !confirmTransfer.isHittable { app.swipeUp() }
         waitUntilHittable(confirmTransfer)
+        XCTAssertTrue(confirmTransfer.isEnabled)
         confirmTransfer.tap()
+        let dismissed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: confirmTransfer)
+        XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 10), .completed)
+        XCTAssertTrue(app.staticTexts["这一刻，账已平"].waitForExistence(timeout: 5))
         let transferHistory = app.staticTexts["已经转过的账"]
         for _ in 0..<5 where !transferHistory.isHittable { app.swipeUp() }
         XCTAssertTrue(transferHistory.waitForExistence(timeout: 5))
