@@ -181,8 +181,13 @@ final class HeZhangUITests: XCTestCase {
         attachScreenshot(app, name: "11-ledger-image-preview")
         let share = app.buttons["share-ledger-image"]
         waitUntilHittable(share); share.tap()
-        let cancel = app.buttons.matching(NSPredicate(format: "label IN %@", ["关闭", "Close", "取消", "Cancel"])).firstMatch
-        XCTAssertTrue(cancel.waitForExistence(timeout: 10), "Ledger PNG sharing must open the system activity sheet")
+        let cancel = app.buttons.matching(NSPredicate(format: "label IN %@", ["关闭", "Close", "取消", "Cancel", "完成", "Done"])).firstMatch
+        guard cancel.waitForExistence(timeout: 10) else {
+            let hierarchy = app.debugDescription
+            attachScreenshot(app, name: "ledger-image-share-sheet-unavailable")
+            XCTFail("Ledger PNG sharing must open the system activity sheet.\n\(hierarchy)")
+            throw InteractionFailure.elementNotVisible("ledger image system activity sheet")
+        }
         waitUntilHittable(cancel); cancel.tap()
         let close = app.buttons["close-ledger-preview"]
         waitUntilHittable(close); close.tap()
