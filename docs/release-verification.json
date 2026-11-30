@@ -1,0 +1,123 @@
+{
+  "verifiedAtUTC": "2026-11-30T04:40:56+00:00",
+  "releaseURL": "https://github.com/FanXia5280/o19a10/releases/tag/v1.0.0",
+  "ciURL": "https://github.com/FanXia5280/o19a10/actions/runs/46352459682",
+  "sourceCommit": "2d33831bad3184838eb899953380530adff83a43",
+  "tag": "v1.0.0",
+  "version": "1.0.0",
+  "build": 7,
+  "verification": "Downloaded published HTTPS release assets; rechecked offline against GitHub asset digests, manifest and checksum.",
+  "bundleIdentifier": "com.hezhang.app",
+  "minimumOS": "17.0",
+  "architecture": "arm64",
+  "machOPlatform": "iOS device (2)",
+  "codeSigning": "Unsigned; user signing and on-device installation are not verified.",
+  "executableBytes": 1162680,
+  "bundleFiles": [
+    {
+      "path": "Payload/HeZhang.app/AppIcon60x60@2x.png",
+      "sizeBytes": 8416
+    },
+    {
+      "path": "Payload/HeZhang.app/AppIcon76x76@2x~ipad.png",
+      "sizeBytes": 10457
+    },
+    {
+      "path": "Payload/HeZhang.app/Assets.car",
+      "sizeBytes": 295032
+    },
+    {
+      "path": "Payload/HeZhang.app/HeZhang",
+      "sizeBytes": 1162680
+    },
+    {
+      "path": "Payload/HeZhang.app/Info.plist",
+      "sizeBytes": 1682
+    },
+    {
+      "path": "Payload/HeZhang.app/PkgInfo",
+      "sizeBytes": 8
+    },
+    {
+      "path": "Payload/HeZhang.app/PrivacyInfo.xcprivacy",
+      "sizeBytes": 853
+    }
+  ],
+  "manifestURL": "https://github.com/FanXia5280/o19a10/releases/latest/download/update.json",
+  "assets": [
+    {
+      "name": "HeZhang-simulator-screenshots.zip",
+      "sizeBytes": 834740,
+      "sha256": "06e9cac4f07a9404fd163ec5f04239d2f79a55df68191bd674eee70d2de82fa5",
+      "downloadURL": "https://github.com/FanXia5280/o19a10/releases/download/v1.0.0/HeZhang-simulator-screenshots.zip"
+    },
+    {
+      "name": "HeZhang.ipa",
+      "sizeBytes": 730442,
+      "sha256": "2778d0bee19e2ee7129a85f4bb3f9fe6bdd5c6b9d963e66849042a95cf98d49b",
+      "downloadURL": "https://github.com/FanXia5280/o19a10/releases/download/v1.0.0/HeZhang.ipa"
+    },
+    {
+      "name": "HeZhang.ipa.sha256",
+      "sizeBytes": 78,
+      "sha256": "113c38cd8b0fbe2e393e14817f469e5b129c224d9b86cb750fe37e365876ec34",
+      "downloadURL": "https://github.com/FanXia5280/o19a10/releases/download/v1.0.0/HeZhang.ipa.sha256"
+    },
+    {
+      "name": "update.json",
+      "sizeBytes": 1141,
+      "sha256": "c98bb23633942293f93294bb64044ee20716e834162eb979b61e335c6ebb37cd",
+      "downloadURL": "https://github.com/FanXia5280/o19a10/releases/download/v1.0.0/update.json"
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "01-ledger-light",
+      "sourceFile": "5A85BB55-3BFB-4E79-8B05-5A512C70BAAC.png",
+      "testIdentifier": "HeZhangUITests/testCreateBookExpenseAndRecordSettlement()",
+      "deviceName": "iPhone SE (3rd generation)",
+      "sizePixels": [
+        750,
+        1334
+      ],
+      "sha256": "dd6d2a2a59f6fa8b3d63ac8e6e8859631e35e2259a29a57f824a123dfc05be44"
+    },
+    {
+      "name": "02-settlement-light",
+      "sourceFile": "624016E1-138A-45D9-A956-0EF98BF776C3.png",
+      "testIdentifier": "HeZhangUITests/testCreateBookExpenseAndRecordSettlement()",
+      "deviceName": "iPhone SE (3rd generation)",
+      "sizePixels": [
+        750,
+        1334
+      ],
+      "sha256": "f8fc275118606a8ed16e3b1f5c63dca281aeb96ce91ebe2fe817b43fc3abffe7"
+    },
+    {
+      "name": "03-demo-ledger",
+      "sourceFile": "9C0A59F3-7959-48DC-8442-AD67D4FC078F.png",
+      "testIdentifier": "HeZhangUITests/testDemoPresentationAndDarkMode()",
+      "deviceName": "iPhone SE (3rd generation)",
+      "sizePixels": [
+        750,
+        1334
+      ],
+      "sha256": "5fc9b46e9352758b429115e194e4fe45d01c6472624e4838ebeca2b9377e4923"
+    },
+    {
+      "name": "04-demo-dark",
+      "sourceFile": "CA96C205-E31E-454A-9A82-8D97B4DCDBEF.png",
+      "testIdentifier": "HeZhangUITests/testDemoPresentationAndDarkMode()",
+      "deviceName": "iPhone SE (3rd generation)",
+      "sizePixels": [
+        750,
+        1334
+      ],
+      "sha256": "02e21a88dae79adc75cf48115069e538611eb70d9c73c9b2b6fc4aae326cd022"
+    }
+  ],
+  "limits": [
+    "Simulator screenshots are test-build output, not physical-device screenshots.",
+    "LCsign import, user signing, installation and data-preserving upgrades require device verification."
+  ]
+}

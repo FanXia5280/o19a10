@@ -2,9 +2,13 @@
 
 **一起花，轻松分。** 一个原生 SwiftUI 多人 AA 记账 App，面向 2–6 人聚餐、出行与共同消费。一笔由一人垫付，合账负责记清参与者、每人分摊和最后谁转给谁。
 
-> 当前交付是完整源码、构建规格及 GitHub CI 配置。开发宿主为 Windows，**尚未经过 Xcode 编译、模拟器执行或真实 IPA 构建**。这些验证已经配置到 macOS CI，连接仓库后执行。不存在用空 ZIP 冒充 IPA 的产物。
+> **[合账 1.0.0（7）已发布](https://github.com/FanXia5280/o19a10/releases/tag/v1.0.0)**。[正式发布 CI](https://github.com/FanXia5280/o19a10/actions/runs/46352459682) 已通过 Swift 单元测试、完整模拟器 UI 测试、iPhoneOS Release archive 与公开附件上传。可下载真实未签名 IPA，经 LCsign 签名后安装。下载复核见 [验证记录](<docs/DELIVERY.md>)。
 
-![布局与配色参考，非真机截图](<docs/design-preview.png>)
+**下载：** [未签名 IPA](https://github.com/FanXia5280/o19a10/releases/download/v1.0.0/HeZhang.ipa) · [LCsign 安装指南](<docs/INSTALL.md>) · [原始截图 ZIP](https://github.com/FanXia5280/o19a10/releases/download/v1.0.0/HeZhang-simulator-screenshots.zip)
+
+![真实模拟器 UI 测试截图，账目为测试和演示数据](<docs/simulator-preview.png>)
+
+以上来自正式发布 CI #7 的 iPhone SE（第 3 代）模拟器 Debug UI 测试，不是真机截图，也不是签名安装后的运行证明。[截图来源及原图](<docs/screenshots/README.md>)；[早期设计参考](<docs/design-preview.png>) 仅为配色布局参考。
 
 ## 设计与平台
 
@@ -44,6 +48,8 @@
 - 无登录、无广告、无分析 SDK、无云端协作或自动同步。多人指账本内多人，不代表多台手机实时协同编辑。
 
 ## 更新与 LCsign
+
+安装与首次使用见 [LCsign 安装指南](<docs/INSTALL.md>)。
 
 1. 冷启动自动检查已配置的 HTTPS 更新 manifest；未配置时不会向虚构地址发请求。
 2. 比较版本号和 build，校验最低 iOS 版本。
@@ -106,7 +112,7 @@ python scripts/validate_sources.py
 
 ## GitHub CI：生成真正的未签名 IPA
 
-配置在 [iOS 工作流](<.github/workflows/ios.yml>)。目标公开仓库为 [FanXia5280/o19a10](https://github.com/FanXia5280/o19a10)，本地 remote 已配置；首次推送和 macOS CI 正在接入，实际构建状态以仓库 Actions 为准。
+配置在 [iOS 工作流](<.github/workflows/ios.yml>)。公开仓库为 [FanXia5280/o19a10](https://github.com/FanXia5280/o19a10)，源码与 CI 已接通；[第 6 轮 CI](https://github.com/FanXia5280/o19a10/actions/runs/46350984950) 通过完整构建验证，[正式发布 CI #7](https://github.com/FanXia5280/o19a10/actions/runs/46352459682) 再次通过测试、设备归档和公开附件发布。
 
 推送到 `main` / `master` 或发 PR 后：
 
@@ -130,9 +136,9 @@ git push origin v1.0.1
 
 也可在 Actions 手动运行，填写如 `1.0.1` 的三段版本号并勾选发布。只有 tag / 显式勾选发布才会写 GitHub Release；普通分支构建仅上传 artifact。
 
-发布附件：`HeZhang.ipa`、`update.json`、`HeZhang.ipa.sha256`。manifest 的下载地址绑定具体版本 tag，App 通过 `latest` 获取最新 manifest。重跑同一 run 的 build 相同；新版本应使用新 tag / 新 run。
+发布附件：`HeZhang.ipa`、`update.json`、`HeZhang.ipa.sha256`、真实模拟器截图 ZIP。manifest 的下载地址绑定具体版本 tag，App 通过 `latest` 获取最新 manifest。重跑同一 run 的 build 相同；新版本应使用新 tag / 新 run。
 
-> 首次连接仓库后务必查看 CI 是否成功。源码语法解析通过并不代表 SwiftUI 已编译通过，当前不承诺未运行过的构建结果。
+> 完整测试和设备归档已经在 macOS CI 上通过。公开 Release 的四个附件已下载并与 GitHub 资产 digest 复核；IPA 的版本、大小、SHA-256 和 iPhoneOS arm64 Mach-O 均匹配，[校验记录](<docs/release-verification.json>) 可供追溯。真机签名安装与覆盖升级需在设备上确认。
 
 ### 本机 Mac 无签名打包
 
@@ -155,4 +161,4 @@ bash scripts/build_ipa.sh
 
 ## 当前验证边界
 
-详见 [交付与验证记录](<docs/DELIVERY.md>)。设计预览是明确标注的布局参考，不是真机截图。真正的玻璃材质、动态字号、iPad 布局、LCsign 兼容性和签名后的安装 / 覆盖升级，仍需在 macOS CI 与你的设备上验证。
+详见 [交付与验证记录](<docs/DELIVERY.md>)。设计参考图带有明确标注；实际模拟器运行截图随 Release 发布。动态字号、iPad 布局、VoiceOver、LCsign 兼容性和签名后的真机安装 / 覆盖升级仍需在设备上验证。
