@@ -1,0 +1,72 @@
+name: HeZhang
+options:
+  bundleIdPrefix: com.hezhang
+  deploymentTarget:
+    iOS: "17.0"
+  xcodeVersion: "26.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    CLANG_ENABLE_MODULES: YES
+    SWIFT_STRICT_CONCURRENCY: targeted
+    DEBUG_INFORMATION_FORMAT: dwarf-with-dsym
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Manual
+targets:
+  HeZhang:
+    type: application
+    platform: iOS
+    sources:
+      - path: HeZhang
+        excludes:
+          - Resources/Info.plist
+          - Resources/PrivacyInfo.xcprivacy
+      - path: HeZhang/Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: HeZhang
+        PRODUCT_BUNDLE_IDENTIFIER: com.hezhang.app
+        INFOPLIST_FILE: HeZhang/Resources/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
+        ENABLE_PREVIEWS: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+        UPDATE_MANIFEST_URL: "https://github.com/FanXia5280/o19a10/releases/latest/download/update.json"
+  HeZhangUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: HeZhang
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.hezhang.app.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: HeZhang
+        TARGETED_DEVICE_FAMILY: "1,2"
+schemes:
+  HeZhang:
+    build:
+      targets:
+        HeZhang: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - HeZhangUITests
+    archive:
+      config: Release

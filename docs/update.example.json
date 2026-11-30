@@ -1,0 +1,10 @@
+{
+  "version": "1.0.1",
+  "build": 2,
+  "minimumOSVersion": "17.0",
+  "downloadURL": "https://example.com/releases/HeZhang.ipa",
+  "releaseNotes": "示例：修复记账体验，优化结算展示。请勿把此示例当作真实更新源。",
+  "publishedAt": "2026-11-30T00:00:00Z",
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "sizeBytes": 12345678
+}

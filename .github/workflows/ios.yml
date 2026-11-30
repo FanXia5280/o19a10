@@ -1,0 +1,167 @@
+name: iOS · Test & IPA
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '版本号，例如 1.0.0（不带 v）'
+        required: true
+        default: '1.0.0'
+      publish:
+        description: '发布到 GitHub Release（公开仓库可供应用检查更新）'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Test, UI smoke & unsigned IPA
+    runs-on: macos-15
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+    env:
+      UPDATE_MANIFEST_URL: https://github.com/${{ github.repository }}/releases/latest/download/update.json
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Select and validate version
+        id: meta
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import os, sys
+          sys.path.insert(0, 'scripts')
+          from release_tools import validate_version
+          version = os.environ['REF_NAME'][1:] if os.environ['REF_TYPE'] == 'tag' else (os.environ['REQUESTED_VERSION'] or '1.0.0')
+          validate_version(version)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write(f'version={version}\ntag=v{version}\n')
+          with open(os.environ['GITHUB_ENV'], 'a') as f:
+              f.write(f'APP_VERSION={version}\n')
+          PY
+      - name: Install XcodeGen
+        run: HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+      - name: Validate packaging, assets and project contracts
+        run: python3 -m unittest discover -s scripts/tests -v
+      - name: Run Swift ledger and persistence tests
+        run: swift test --parallel
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+      - name: Select an available iPhone simulator
+        id: simulator
+        run: |
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/devices.json"
+          python3 - <<'PY'
+          import json, os
+          with open(os.environ['RUNNER_TEMP'] + '/devices.json') as f:
+              runtimes = json.load(f)['devices']
+          candidates = [(runtime, device) for runtime, devices in runtimes.items() if '.iOS-' in runtime for device in devices if device['name'].startswith('iPhone') and device.get('isAvailable')]
+          if not candidates:
+              raise SystemExit('No available iPhone simulator is installed.')
+          def rank(item):
+              runtime, device = item
+              return (tuple(int(x) for x in runtime.split('iOS-')[-1].split('-')), device['name'])
+          _, device = max(candidates, key=rank)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write('id=' + device['udid'] + '\n')
+          print('Testing on', device['name'], device['udid'])
+          PY
+      - name: Build app and run native UI smoke tests
+        env:
+          SIMULATOR_ID: ${{ steps.simulator.outputs.id }}
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild test -project HeZhang.xcodeproj -scheme HeZhang \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+            -resultBundlePath build/UITests.xcresult \
+            CODE_SIGNING_ALLOWED=NO "UPDATE_MANIFEST_URL=$UPDATE_MANIFEST_URL" \
+            | tee build/ui-tests.log
+      - name: Archive and package unsigned IPA
+        run: bash scripts/build_ipa.sh
+      - name: Write update manifest and checksum
+        env:
+          REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          python3 scripts/release_tools.py manifest \
+            --ipa build/HeZhang.ipa \
+            --version "$APP_VERSION" --build "$BUILD_NUMBER" \
+            --minimum-os 17.0 \
+            --download-url "https://github.com/$REPOSITORY/releases/download/$RELEASE_TAG/HeZhang.ipa" \
+            --notes docs/RELEASE_NOTES.md --output build/update.json
+          shasum -a 256 build/HeZhang.ipa > build/HeZhang.ipa.sha256
+      - name: Export real simulator screenshots
+        if: always()
+        run: |
+          if [ -d build/UITests.xcresult ]; then
+            xcrun xcresulttool export attachments --path build/UITests.xcresult --output-path build/screenshots || echo 'Screenshot attachment export unavailable; inspect xcresult instead.'
+          fi
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: HeZhang-unsigned-${{ steps.meta.outputs.version }}-${{ github.run_number }}
+          path: |
+            build/HeZhang.ipa
+            build/update.json
+            build/HeZhang.ipa.sha256
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-diagnostics-${{ github.run_number }}
+          path: |
+            build/*.log
+            build/UITests.xcresult
+            build/screenshots
+          if-no-files-found: warn
+          retention-days: 14
+
+  release:
+    name: Publish public update assets
+    needs: build
+    if: github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: HeZhang-unsigned-${{ needs.build.outputs.version }}-${{ github.run_number }}
+          path: release-assets
+      - name: Publish IPA, manifest and SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.build.outputs.tag }}
+          APP_VERSION: ${{ needs.build.outputs.version }}
+          RELEASE_COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release-assets/HeZhang.ipa release-assets/update.json release-assets/HeZhang.ipa.sha256 --clobber
+            gh release edit "$RELEASE_TAG" --latest
+          else
+            gh release create "$RELEASE_TAG" release-assets/HeZhang.ipa release-assets/update.json release-assets/HeZhang.ipa.sha256 \
+              --target "$RELEASE_COMMIT" --title "合账 $APP_VERSION" --notes-file docs/RELEASE_NOTES.md --latest
+          fi

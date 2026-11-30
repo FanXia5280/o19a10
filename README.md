@@ -1,0 +1,158 @@
+# 合账 · Hézhàng
+
+**一起花，轻松分。** 一个原生 SwiftUI 多人 AA 记账 App，面向 2–6 人聚餐、出行与共同消费。一笔由一人垫付，合账负责记清参与者、每人分摊和最后谁转给谁。
+
+> 当前交付是完整源码、构建规格及 GitHub CI 配置。开发宿主为 Windows，**尚未经过 Xcode 编译、模拟器执行或真实 IPA 构建**。这些验证已经配置到 macOS CI，连接仓库后执行。不存在用空 ZIP 冒充 IPA 的产物。
+
+![布局与配色参考，非真机截图](<docs/design-preview.png>)
+
+## 设计与平台
+
+- 原生 SwiftUI + 系统导航、Tab Bar、表单、日期选择、分享面板；不是网页套壳。
+- 暖白 / 近黑双主题、浅青绿点缀、圆角数字、成员色标。
+- **iOS 26**：在系统支持的位置使用真正的 `glassEffect` / Liquid Glass；导航与 Tab Bar 使用系统控件。
+- **iOS 17–18**：使用系统 Material 降级，不使用静态“假玻璃”图片。
+- iPhone / iPad，自适应宽度；支持系统浅深色和手动外观选择。
+- 构建建议 **Xcode 26+**。最低运行系统 **iOS 17.0**。
+
+## 已实现
+
+### 记账
+
+- 多个独立账本，每本 2–6 名成员；每笔选择一个垫付人和 2–6 位参与者。
+- 垫付人可以不参与分摊。新增成员不会改变旧账的参与者。
+- 人民币整数分存储与计算，**不使用 Double 做金额计算**。
+- 例如 100 元 3 人分摊：33.34 / 33.33 / 33.33 元。零头按账本成员顺序稳定分配，合计始终等于原金额。
+- 分类、日期、备注、关键词搜索、分类筛选、账单详情、编辑与删除。
+- 单笔消费上限 999,999.99 元；累计结清支持高于单笔消费上限。
+- 成员改名、添加、移除；存在历史引用的成员不可移除。
+
+### 结算
+
+- 合并所有消费、垫付和已记录转账，计算应收 / 应付余额。
+- 给出确定性的合并转账建议，不宣称求得数学上的全局最少转账次数。
+- 支持全部或部分结清，保留转账历史，可删除误记转账。
+- **只记录已在线下完成的转账，不真正发起支付。** 编辑或删除消费后会重新计算余额，已记录的真实转账不会被自动抹掉。
+
+### 数据保护
+
+- 首次安装为空账本；演示数据必须主动创建，名称和属性均标记“演示”。
+- 本机 Application Support 中原子保存 JSON；保存失败不会先更新内存假装成功。
+- 损坏 / 未知版本文件不会被静默覆盖；先导出原始文件，再明确确认恢复重置。
+- 完整 JSON 备份导入 / 导出。导入是替换，不是合并；导入前额外保留旧文件。
+- CSV 导出包括消费和转账，日期使用设备本地时区，并防止表格公式注入。
+- 无登录、无广告、无分析 SDK、无云端协作或自动同步。多人指账本内多人，不代表多台手机实时协同编辑。
+
+## 更新与 LCsign
+
+1. 冷启动自动检查已配置的 HTTPS 更新 manifest；未配置时不会向虚构地址发请求。
+2. 比较版本号和 build，校验最低 iOS 版本。
+3. 用户选择下载，展示真实进度，支持取消和重试；无 Content-Length 时显示不确定进度，不造假百分比。
+4. 校验 HTTPS、HTTP 响应、文件上限、IPA ZIP 目录、可选文件大小和 SHA-256。我们的 CI 会生成这两个校验字段。
+5. 下载完成后通过 **iOS 系统分享面板** 选择 LCsign。
+6. 若 LCsign 版本未声明接收 IPA 或没出现在分享菜单，选择“存储到文件”，然后在 LCsign 中手动导入。
+
+**App 不会自动安装更新、不内置证书或私钥，也不使用未经确认的 LCsign 私有 URL scheme。** 需要使用你自己的合法有效签名。重签名时应保持 Bundle ID / 数据容器一致，更新前建议备份。SHA-256 是完整性检查，不是发布者身份认证；只配置你信任的更新源。
+
+### 默认更新源
+
+CI 会把以下地址写入应用的 `UpdateManifestURL`：
+
+```text
+https://github.com/FanXia5280/o19a10/releases/latest/download/update.json
+```
+
+也可以在 App 的「设置 → 应用更新」中改为自己的 HTTPS manifest。
+
+- 公开 GitHub Release 可供 App 无账号访问。
+- 私有仓库可以正常跑 CI 和下载 Actions 构建产物，但**不能直接充当未认证 App 的公开更新源**；请使用公开的发布仓库或自建 HTTPS 托管。
+- 不要把 GitHub Token / SSH 私钥放进 App、manifest、源码或更新地址。
+- [manifest 示例](<docs/update.example.json>) 仅说明格式，内含保留示例域名和假校验值，不能直接使用。
+
+## 在 Mac 上开发
+
+```bash
+brew install xcodegen
+xcodegen generate --spec project.yml
+open HeZhang.xcodeproj
+```
+
+工程由 [项目规格](<project.yml>) 生成。选择 `HeZhang` scheme 和 iPhone 模拟器即可开发；如果要直接装真机，可在 Xcode 中改成自己的 Bundle ID、Team 和签名设置。源码无第三方 App 运行时依赖。
+
+### 测试
+
+```bash
+# 金额 / 账本等 30 个 + 更新版本 / manifest 契约 10 个 XCTest（共 40 个）
+swift test --parallel
+
+# 标准库 Python：打包、manifest、图标、plist 等（不会构建 iOS）
+python3 -m unittest discover -s scripts/tests -v
+
+# 原生 UI 端到端测试与截图（Xcode / 模拟器）
+xcodebuild test -project HeZhang.xcodeproj -scheme HeZhang \
+  -destination 'platform=iOS Simulator,name=你的模拟器名称' CODE_SIGNING_ALLOWED=NO
+```
+
+UI 测试使用 Debug 专用的独立临时数据目录，覆盖新建账本、记账、结清和演示外观截图。Release 不包含测试启动分支。
+
+可选的跨平台语法解析（**不是** Swift 类型检查）：
+
+```bash
+python3 -m venv .tools/venv
+# 激活该虚拟环境后：
+python -m pip install -r scripts/requirements-validation.txt
+python scripts/validate_sources.py
+```
+
+## GitHub CI：生成真正的未签名 IPA
+
+配置在 [iOS 工作流](<.github/workflows/ios.yml>)。目标公开仓库为 [FanXia5280/o19a10](https://github.com/FanXia5280/o19a10)，本地 remote 已配置；首次推送和 macOS CI 正在接入，实际构建状态以仓库 Actions 为准。
+
+推送到 `main` / `master` 或发 PR 后：
+
+1. macOS runner 选择已安装的最新稳定 Xcode，安装 XcodeGen。
+2. 运行 Python 校验和 `swift test`。
+3. 生成 Xcode 工程，运行原生 UI 测试，附带真实模拟器截图。
+4. 对 iPhoneOS arm64 做 Release archive，关闭代码签名。
+5. 验证真实 Mach-O 应用包，再生成 `Payload/HeZhang.app` 结构的未签名 `HeZhang.ipa`。
+6. 生成 `update.json` 与 SHA-256，上传 Actions artifact；失败保留构建日志 / xcresult。
+
+**不需要 Apple 开发者证书或 GitHub Secrets 来生成未签名 IPA**。安装仍需要 LCsign 等工具签名。
+
+### 发布可自动检测的版本
+
+更新 [发布说明](<docs/RELEASE_NOTES.md>) 后推送新的版本 tag：
+
+```bash
+git tag v1.0.1
+git push origin v1.0.1
+```
+
+也可在 Actions 手动运行，填写如 `1.0.1` 的三段版本号并勾选发布。只有 tag / 显式勾选发布才会写 GitHub Release；普通分支构建仅上传 artifact。
+
+发布附件：`HeZhang.ipa`、`update.json`、`HeZhang.ipa.sha256`。manifest 的下载地址绑定具体版本 tag，App 通过 `latest` 获取最新 manifest。重跑同一 run 的 build 相同；新版本应使用新 tag / 新 run。
+
+> 首次连接仓库后务必查看 CI 是否成功。源码语法解析通过并不代表 SwiftUI 已编译通过，当前不承诺未运行过的构建结果。
+
+### 本机 Mac 无签名打包
+
+```bash
+APP_VERSION=1.0.0 BUILD_NUMBER=1 \
+UPDATE_MANIFEST_URL='https://你的公开地址/update.json' \
+bash scripts/build_ipa.sh
+```
+
+产物在 `build/HeZhang.ipa`。不要把模拟器 `.app` 改名 / 压缩后称为可安装 IPA；脚本会拒绝 simulator bundle。
+
+## 代码导航
+
+- [App 入口](<HeZhang/App/HeZhangApp.swift>)：环境对象、原生 Tab、启动检查与更新弹窗。
+- [核心模型](<HeZhang/Core/Models.swift>)、[金额](<HeZhang/Core/Money.swift>)、[计算器](<HeZhang/Core/Calculators.swift>)、[数据层](<HeZhang/Core/LedgerStore.swift>)。
+- [设计系统](<HeZhang/UI/Theme.swift>)、[账本首页](<HeZhang/UI/LedgerHomeView.swift>)、[记账](<HeZhang/UI/ExpenseEditorView.swift>)、[账本管理](<HeZhang/UI/BookViews.swift>)、[结算](<HeZhang/UI/SettlementView.swift>)、[设置](<HeZhang/UI/SettingsView.swift>)。
+- [更新管理](<HeZhang/Updates/UpdateManager.swift>)、[manifest 与版本](<HeZhang/Updates/UpdateTypes.swift>)、[更新界面](<HeZhang/Updates/UpdateViews.swift>)。
+- [打包工具](<scripts/release_tools.py>)、[Mac archive 脚本](<scripts/build_ipa.sh>)。
+- [隐私声明](<HeZhang/Resources/PrivacyInfo.xcprivacy>)，不追踪、不收集账本数据。
+
+## 当前验证边界
+
+详见 [交付与验证记录](<docs/DELIVERY.md>)。设计预览是明确标注的布局参考，不是真机截图。真正的玻璃材质、动态字号、iPad 布局、LCsign 兼容性和签名后的安装 / 覆盖升级，仍需在 macOS CI 与你的设备上验证。
