@@ -24,6 +24,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  previous-diagnostics:
+    name: Read previous failure details
+    if: github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Expose previous failed run log
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          PREVIOUS_RUN=$(gh run list --workflow ios.yml --status failure --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$PREVIOUS_RUN" ]; then
+            gh run view "$PREVIOUS_RUN" --log-failed > previous-failure.log
+            python3 scripts/ci_diagnostics.py --level warning previous-failure.log
+          else
+            echo 'No previous failed run.'
+          fi
   build:
     name: Test, UI smoke & unsigned IPA
     runs-on: macos-15
@@ -97,6 +119,9 @@ jobs:
             | tee build/ui-tests.log
       - name: Archive and package unsigned IPA
         run: bash scripts/build_ipa.sh
+      - name: Expose build and test failure details
+        if: failure()
+        run: python3 scripts/ci_diagnostics.py build/ui-tests.log build/archive.log
       - name: Write update manifest and checksum
         env:
           REPOSITORY: ${{ github.repository }}
@@ -108,13 +133,28 @@ jobs:
             --minimum-os 17.0 \
             --download-url "https://github.com/$REPOSITORY/releases/download/$RELEASE_TAG/HeZhang.ipa" \
             --notes docs/RELEASE_NOTES.md --output build/update.json
-          shasum -a 256 build/HeZhang.ipa > build/HeZhang.ipa.sha256
+          (cd build && shasum -a 256 HeZhang.ipa) > build/HeZhang.ipa.sha256
       - name: Export real simulator screenshots
         if: always()
         run: |
           if [ -d build/UITests.xcresult ]; then
             xcrun xcresulttool export attachments --path build/UITests.xcresult --output-path build/screenshots || echo 'Screenshot attachment export unavailable; inspect xcresult instead.'
           fi
+          python3 - <<'PY'
+          from pathlib import Path
+          import zipfile
+          root = Path('build/screenshots')
+          images = sorted(p for p in root.rglob('*') if p.is_file() and p.suffix.lower() in {'.png', '.jpg', '.jpeg'})
+          if images:
+              with zipfile.ZipFile('build/HeZhang-simulator-screenshots.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
+                  for path in images:
+                      archive.write(path, path.relative_to(root))
+                  for path in root.rglob('*.json'):
+                      archive.write(path, path.relative_to(root))
+              print(f'Exported {len(images)} real simulator screenshots.')
+          else:
+              print('No screenshot images exported; see xcresult diagnostics.')
+          PY
       - uses: actions/upload-artifact@v4
         if: success()
         with:
@@ -123,6 +163,7 @@ jobs:
             build/HeZhang.ipa
             build/update.json
             build/HeZhang.ipa.sha256
+            build/HeZhang-simulator-screenshots.zip
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v4
@@ -158,10 +199,14 @@ jobs:
           RELEASE_COMMIT: ${{ github.sha }}
         run: |
           set -euo pipefail
+          ASSETS=(release-assets/HeZhang.ipa release-assets/update.json release-assets/HeZhang.ipa.sha256)
+          if [ -f release-assets/HeZhang-simulator-screenshots.zip ]; then
+            ASSETS+=(release-assets/HeZhang-simulator-screenshots.zip)
+          fi
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release upload "$RELEASE_TAG" release-assets/HeZhang.ipa release-assets/update.json release-assets/HeZhang.ipa.sha256 --clobber
+            gh release upload "$RELEASE_TAG" "${ASSETS[@]}" --clobber
             gh release edit "$RELEASE_TAG" --latest
           else
-            gh release create "$RELEASE_TAG" release-assets/HeZhang.ipa release-assets/update.json release-assets/HeZhang.ipa.sha256 \
+            gh release create "$RELEASE_TAG" "${ASSETS[@]}" \
               --target "$RELEASE_COMMIT" --title "合账 $APP_VERSION" --notes-file docs/RELEASE_NOTES.md --latest
           fi
