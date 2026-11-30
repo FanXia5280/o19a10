@@ -10,7 +10,7 @@ on:
       version:
         description: '版本号，例如 1.0.0（不带 v）'
         required: true
-        default: '1.0.1'
+        default: '1.0.2'
       publish:
         description: '发布到 GitHub Release（公开仓库可供应用检查更新）'
         type: boolean
@@ -72,7 +72,7 @@ jobs:
           import os, sys
           sys.path.insert(0, 'scripts')
           from release_tools import validate_version
-          version = os.environ['REF_NAME'][1:] if os.environ['REF_TYPE'] == 'tag' else (os.environ['REQUESTED_VERSION'] or '1.0.1')
+          version = os.environ['REF_NAME'][1:] if os.environ['REF_TYPE'] == 'tag' else (os.environ['REQUESTED_VERSION'] or '1.0.2')
           validate_version(version)
           with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
               f.write(f'version={version}\ntag=v{version}\n')
@@ -169,8 +169,8 @@ jobs:
               raise SystemExit('Expected real UI test screenshot archive was not exported.')
           with zipfile.ZipFile(path) as archive:
               images = [name for name in archive.namelist() if Path(name).suffix.lower() in {'.png', '.jpg', '.jpeg'}]
-              if len(images) < 8:
-                  raise SystemExit(f'Expected at least 8 UI screenshots and rendered settlement images, found {len(images)}.')
+              if len(images) < 11:
+                  raise SystemExit(f'Expected at least 11 UI screenshots and rendered ledger/settlement images, found {len(images)}.')
           PY
       - uses: actions/upload-artifact@v4
         if: success()

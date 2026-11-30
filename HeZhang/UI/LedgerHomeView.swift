@@ -6,6 +6,7 @@ struct LedgerHomeView: View {
     @State private var showCreate = false
     @State private var showExpense = false
     @State private var selectedExpense: Expense?
+    @State private var sharedBook: LedgerBook?
     @State private var search = ""
     @State private var category: ExpenseCategory?
     @State private var message: MessageAlert?
@@ -31,11 +32,14 @@ struct LedgerHomeView: View {
         .navigationTitle("合账")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Text("HÉZHÀNG").font(.system(size: 11, weight: .bold, design: .rounded))
-                    .tracking(2).foregroundStyle(Theme.secondary)
-            }
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                if let book = store.selectedBook {
+                    Button { sharedBook = book } label: {
+                        Image(systemName: "square.and.arrow.up").font(.system(size: 18))
+                    }
+                    .accessibilityLabel("分享账本图片")
+                    .accessibilityIdentifier("share-ledger-book")
+                }
                 Button { showBooks = true } label: {
                     Image(systemName: "square.stack").font(.system(size: 18))
                 }
@@ -61,6 +65,7 @@ struct LedgerHomeView: View {
         .sheet(item: $selectedExpense) { expense in
             if let book = store.selectedBook { ExpenseDetailView(bookID: book.id, expenseID: expense.id) }
         }
+        .sheet(item: $sharedBook) { book in LedgerShareView(book: book) }
         .alert(item: $message) { item in
             Alert(title: Text(item.title), message: Text(item.message), dismissButton: .default(Text("知道了")))
         }

@@ -154,6 +154,44 @@ final class HeZhangUITests: XCTestCase {
         XCTAssertFalse(app.buttons["share-all-settlements"].exists)
     }
 
+    @MainActor
+    func testLedgerImageSharePreservesBookAndHidesBranding() async throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--demo-preview", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        app.launch()
+        let shareBook = app.buttons["share-ledger-book"]
+        XCTAssertTrue(shareBook.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["HÉZHÀNG"].exists)
+        XCTAssertTrue(app.staticTexts["559.01"].exists)
+        waitUntilHittable(shareBook); shareBook.tap()
+        let preview = app.images["ledger-image-preview"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 30))
+        var summary = preview.value as? String ?? ""
+        XCTAssertTrue(summary.contains("海边周末 · 演示"), summary)
+        XCTAssertTrue(summary.contains("559.01"), summary)
+        for _ in 0..<5 where !summary.contains("周末一起吃火锅") {
+            let next = app.buttons["ledger-share-next-page"]
+            guard next.exists && next.isEnabled else { break }
+            waitUntilHittable(next); next.tap()
+            summary += (preview.value as? String ?? "")
+        }
+        XCTAssertTrue(summary.contains("周末一起吃火锅"), summary)
+        XCTAssertFalse(summary.contains("演示：分摊只差一分钱"), "Notes must stay out of the shared image")
+        XCTAssertFalse(summary.contains("图片高度"))
+        attachScreenshot(app, name: "11-ledger-image-preview")
+        let share = app.buttons["share-ledger-image"]
+        waitUntilHittable(share); share.tap()
+        let cancel = app.buttons.matching(NSPredicate(format: "label IN %@", ["关闭", "Close", "取消", "Cancel"])).firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 10), "Ledger PNG sharing must open the system activity sheet")
+        waitUntilHittable(cancel); cancel.tap()
+        let close = app.buttons["close-ledger-preview"]
+        waitUntilHittable(close); close.tap()
+        XCTAssertTrue(shareBook.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["559.01"].exists)
+        XCTAssertTrue(app.buttons["new-expense"].exists)
+        XCTAssertFalse(app.staticTexts["HÉZHÀNG"].exists)
+    }
+
     private enum InteractionFailure: Error { case elementNotVisible(String) }
 
     @MainActor
