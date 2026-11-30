@@ -12,6 +12,7 @@ struct HeZhangApp: App {
         let arguments = ProcessInfo.processInfo.arguments
         let directory = arguments.contains("--ui-testing")
             ? FileManager.default.temporaryDirectory.appendingPathComponent("HeZhangUITest-\(UUID().uuidString)") : nil
+        if arguments.contains("--ui-testing") { UserDefaults.standard.set("light", forKey: "appearance") }
         let instance = LedgerStore(directory: directory)
         if arguments.contains("--demo-preview") { _ = try? instance.createDemoBook() }
         _store = StateObject(wrappedValue: instance)

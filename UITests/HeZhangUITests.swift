@@ -9,8 +9,9 @@ final class HeZhangUITests: XCTestCase {
         app.launchArguments = ["--ui-testing", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
         app.launch()
         let create = app.buttons["create-first-book"]
-        if !create.isHittable { app.swipeUp() }
         XCTAssertTrue(create.waitForExistence(timeout: 10))
+        for _ in 0..<4 where !create.isHittable { app.swipeUp() }
+        waitUntilHittable(create)
         create.tap()
         let name = app.textFields["book-name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
@@ -25,19 +26,31 @@ final class HeZhangUITests: XCTestCase {
         let amount = app.textFields["expense-amount"]
         XCTAssertTrue(amount.waitForExistence(timeout: 5))
         amount.tap(); amount.typeText("100.00")
-        app.textFields["expense-title"].tap()
-        app.textFields["expense-title"].typeText("一起吃晚餐")
-        if app.toolbars.buttons["完成"].exists { app.toolbars.buttons["完成"].tap() }
-        app.buttons["save-expense"].tap()
+        let keyboardDone = app.buttons["dismiss-expense-keyboard"]
+        waitUntilHittable(keyboardDone)
+        keyboardDone.tap()
+        let title = app.textFields["expense-title"]
+        waitUntilHittable(title)
+        title.tap(); title.typeText("一起吃晚餐")
+        waitUntilHittable(keyboardDone)
+        keyboardDone.tap()
+        let saveExpense = app.buttons["save-expense"]
+        waitUntilHittable(saveExpense)
+        XCTAssertTrue(saveExpense.isEnabled)
+        saveExpense.tap()
         XCTAssertTrue(app.staticTexts["一起吃晚餐"].waitForExistence(timeout: 5))
         attachScreenshot(app, name: "01-ledger-light")
         app.tabBars.buttons["结算"].tap()
         XCTAssertTrue(app.staticTexts["这样转，就清楚了"].waitForExistence(timeout: 5))
         app.buttons["记录已转账"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["confirm-transfer"].waitForExistence(timeout: 5))
-        app.buttons["confirm-transfer"].tap()
-        app.swipeUp()
-        XCTAssertTrue(app.staticTexts["已经转过的账"].waitForExistence(timeout: 5))
+        let confirmTransfer = app.buttons["confirm-transfer"]
+        XCTAssertTrue(confirmTransfer.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !confirmTransfer.isHittable { app.swipeUp() }
+        waitUntilHittable(confirmTransfer)
+        confirmTransfer.tap()
+        let transferHistory = app.staticTexts["已经转过的账"]
+        for _ in 0..<5 where !transferHistory.isHittable { app.swipeUp() }
+        XCTAssertTrue(transferHistory.waitForExistence(timeout: 5))
         attachScreenshot(app, name: "02-settlement-light")
     }
 
@@ -57,6 +70,13 @@ final class HeZhangUITests: XCTestCase {
         else { app.staticTexts["深色"].firstMatch.tap() }
         app.tabBars.buttons["账本"].tap()
         attachScreenshot(app, name: "04-demo-dark")
+    }
+
+    @MainActor
+    private func waitUntilHittable(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        let ready = expectation(for: NSPredicate(format: "exists == true AND hittable == true"), evaluatedWith: element)
+        let result = XCTWaiter.wait(for: [ready], timeout: 10)
+        XCTAssertEqual(result, .completed, "Element is not ready: \(element)", file: file, line: line)
     }
 
     @MainActor

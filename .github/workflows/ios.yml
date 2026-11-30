@@ -114,9 +114,10 @@ jobs:
           mkdir -p build
           xcodebuild test -project HeZhang.xcodeproj -scheme HeZhang \
             -destination "platform=iOS Simulator,id=$SIMULATOR_ID" \
+            -parallel-testing-enabled NO \
             -resultBundlePath build/UITests.xcresult \
             CODE_SIGNING_ALLOWED=NO "UPDATE_MANIFEST_URL=$UPDATE_MANIFEST_URL" \
-            | tee build/ui-tests.log
+            2>&1 | tee build/ui-tests.log
       - name: Archive and package unsigned IPA
         run: bash scripts/build_ipa.sh
       - name: Expose build and test failure details

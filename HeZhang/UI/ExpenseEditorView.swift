@@ -96,6 +96,7 @@ struct ExpenseEditorView: View {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button("完成") { focused = nil }
+                        .accessibilityIdentifier("dismiss-expense-keyboard")
                 }
             }
             .safeAreaInset(edge: .bottom) {
