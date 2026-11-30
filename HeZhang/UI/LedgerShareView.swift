@@ -117,7 +117,7 @@ enum LedgerImageError: LocalizedError {
 @MainActor
 enum LedgerImageRenderer {
     static let width: CGFloat = 420
-    static let scale: CGFloat = 2
+    static let scale: CGFloat = 3
     static let maximumHeight: CGFloat = 2000
     private static let margin: CGFloat = 26
     private static let gap: CGFloat = 12
@@ -267,7 +267,7 @@ struct LedgerShareView: View {
         .presentationDetents([.large]).presentationDragIndicator(.visible)
         .interactiveDismissDisabled(share != nil)
         .sheet(item: $share, onDismiss: { share = nil }) { route in
-            LedgerImagesActivitySheet(files: route.files)
+            LedgerImagesActivitySheet(files: route.files) { share = nil }
         }
         .task(id: attempt) { await generate() }
     }
@@ -368,8 +368,13 @@ private struct LedgerImageActivity: Identifiable {
 
 private struct LedgerImagesActivitySheet: UIViewControllerRepresentable {
     let files: LedgerImageFiles
+    let onComplete: () -> Void
+
     func makeUIViewController(context: Context) -> UIActivityViewController {
         let controller = UIActivityViewController(activityItems: files.urls, applicationActivities: nil)
+        controller.completionWithItemsHandler = { _, _, _, _ in
+            DispatchQueue.main.async { onComplete() }
+        }
         if let popover = controller.popoverPresentationController {
             popover.sourceView = controller.view
             popover.sourceRect = CGRect(x: 1, y: 1, width: 1, height: 1)

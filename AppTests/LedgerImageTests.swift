@@ -85,9 +85,9 @@ final class LedgerImageTests: XCTestCase {
         let data = try XCTUnwrap(image.pngData(), file: file, line: line)
         XCTAssertEqual(Array(data.prefix(8)), [137, 80, 78, 71, 13, 10, 26, 10], file: file, line: line)
         let decoded = try XCTUnwrap(UIImage(data: data)?.cgImage, file: file, line: line)
-        XCTAssertEqual(decoded.width, 840, file: file, line: line)
+        XCTAssertEqual(decoded.width, Int(LedgerImageRenderer.width * LedgerImageRenderer.scale), file: file, line: line)
         XCTAssertGreaterThan(decoded.height, 200, file: file, line: line)
-        XCTAssertLessThanOrEqual(decoded.height, 4000, file: file, line: line)
+        XCTAssertLessThanOrEqual(decoded.height, Int(LedgerImageRenderer.maximumHeight * LedgerImageRenderer.scale), file: file, line: line)
     }
     private func attach(_ image: UIImage, name: String) {
         let attachment = XCTAttachment(image: image)
