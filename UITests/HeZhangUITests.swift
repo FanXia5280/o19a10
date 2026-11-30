@@ -42,16 +42,21 @@ final class HeZhangUITests: XCTestCase {
         attachScreenshot(app, name: "01-ledger-light")
         app.tabBars.buttons["结算"].tap()
         XCTAssertTrue(app.staticTexts["这样转，就清楚了"].waitForExistence(timeout: 5))
-        let recordTransfer = app.buttons["记录已转账"].firstMatch
-        waitUntilHittable(recordTransfer)
-        recordTransfer.tap()
-        XCTAssertTrue(app.navigationBars["记录转账"].waitForExistence(timeout: 10))
-        let confirmTransfer = app.buttons["confirm-transfer"]
-        waitUntilHittable(confirmTransfer)
-        XCTAssertTrue(confirmTransfer.isEnabled)
-        confirmTransfer.tap()
-        let dismissed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: confirmTransfer)
-        XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 10), .completed)
+        // The book has three members (我、小林、小满), so both debtors
+        // must repay the payer before the whole book is balanced.
+        for _ in 0..<2 {
+            let recordTransfer = app.buttons["记录已转账"].firstMatch
+            for _ in 0..<4 where !recordTransfer.isHittable { app.swipeDown() }
+            waitUntilHittable(recordTransfer)
+            recordTransfer.tap()
+            XCTAssertTrue(app.navigationBars["记录转账"].waitForExistence(timeout: 10))
+            let confirmTransfer = app.buttons["confirm-transfer"]
+            waitUntilHittable(confirmTransfer)
+            XCTAssertTrue(confirmTransfer.isEnabled)
+            confirmTransfer.tap()
+            let dismissed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: confirmTransfer)
+            XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 10), .completed)
+        }
         let balanced = app.staticTexts["这一刻，账已平"]
         for _ in 0..<4 where !balanced.isHittable { app.swipeDown() }
         XCTAssertTrue(balanced.waitForExistence(timeout: 5))
