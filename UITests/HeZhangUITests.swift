@@ -1,3 +1,4 @@
+import CoreGraphics
 import XCTest
 
 final class HeZhangUITests: XCTestCase {
@@ -10,8 +11,7 @@ final class HeZhangUITests: XCTestCase {
         app.launch()
         let create = app.buttons["create-first-book"]
         XCTAssertTrue(create.waitForExistence(timeout: 10))
-        for _ in 0..<4 where !create.isHittable { app.swipeUp() }
-        waitUntilHittable(create)
+        try reveal(create, in: app)
         create.tap()
         let name = app.textFields["book-name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5))
@@ -30,8 +30,7 @@ final class HeZhangUITests: XCTestCase {
         waitUntilHittable(keyboardDone)
         keyboardDone.tap()
         let title = app.textFields["expense-title"]
-        for _ in 0..<4 where !title.isHittable { app.swipeUp() }
-        waitUntilHittable(title)
+        try reveal(title, in: app)
         title.tap(); title.typeText("一起吃晚餐")
         waitUntilHittable(keyboardDone)
         keyboardDone.tap()
@@ -46,10 +45,8 @@ final class HeZhangUITests: XCTestCase {
         // The book has three members (我、小林、小满), so both debtors
         // must repay the payer before the whole book is balanced.
         for _ in 0..<2 {
-            let recordTransfer = app.buttons["记录已转账"].firstMatch
-            for _ in 0..<4 where !recordTransfer.isHittable { app.swipeUp() }
-            for _ in 0..<4 where !recordTransfer.isHittable { app.swipeDown() }
-            waitUntilHittable(recordTransfer)
+            let recordTransfer = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "record-transfer-")).firstMatch
+            try reveal(recordTransfer, in: app)
             recordTransfer.tap()
             XCTAssertTrue(app.navigationBars["记录转账"].waitForExistence(timeout: 10))
             let confirmTransfer = app.buttons["confirm-transfer"]
@@ -60,12 +57,9 @@ final class HeZhangUITests: XCTestCase {
             XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 10), .completed)
         }
         let balanced = app.staticTexts["这一刻，账已平"]
-        for _ in 0..<4 where !balanced.isHittable { app.swipeDown() }
-        XCTAssertTrue(balanced.waitForExistence(timeout: 5))
-        XCTAssertTrue(balanced.isHittable)
+        try reveal(balanced, in: app)
         let transferHistory = app.staticTexts["已经转过的账"]
-        for _ in 0..<5 where !transferHistory.isHittable { app.swipeUp() }
-        XCTAssertTrue(transferHistory.waitForExistence(timeout: 5))
+        try reveal(transferHistory, in: app)
         attachScreenshot(app, name: "02-settlement-light")
     }
 
@@ -94,8 +88,7 @@ final class HeZhangUITests: XCTestCase {
         app.launch()
         let create = app.buttons["create-first-book"]
         XCTAssertTrue(create.waitForExistence(timeout: 10))
-        for _ in 0..<4 where !create.isHittable { app.swipeUp() }
-        waitUntilHittable(create)
+        try reveal(create, in: app)
         create.tap()
         let bookName = app.textFields["book-name"]
         XCTAssertTrue(bookName.waitForExistence(timeout: 5))
@@ -114,15 +107,12 @@ final class HeZhangUITests: XCTestCase {
         let keyboardDone = app.buttons["dismiss-expense-keyboard"]
         waitUntilHittable(keyboardDone); keyboardDone.tap()
         let title = app.textFields["expense-title"]
-        for _ in 0..<4 where !title.isHittable { app.swipeUp() }
-        waitUntilHittable(title); title.tap(); title.typeText("帮小林买票")
+        try reveal(title, in: app); title.tap(); title.typeText("帮小林买票")
         waitUntilHittable(keyboardDone); keyboardDone.tap()
         let mode = app.buttons["expense-mode-advance"]
-        for _ in 0..<5 where !mode.isHittable { app.swipeUp() }
-        waitUntilHittable(mode); mode.tap()
+        try reveal(mode, in: app); mode.tap()
         let friend = app.buttons["expense-participant-1"]
-        for _ in 0..<5 where !friend.isHittable { app.swipeUp() }
-        waitUntilHittable(friend); friend.tap()
+        try reveal(friend, in: app); friend.tap()
         let save = app.buttons["save-expense"]
         waitUntilHittable(save)
         XCTAssertTrue(save.isEnabled, "One responsible member must be enough to save")
@@ -131,8 +121,7 @@ final class HeZhangUITests: XCTestCase {
         attachScreenshot(app, name: "07-single-person-advance")
         app.tabBars.buttons["结算"].tap()
         let share = app.buttons["share-transfer"].firstMatch
-        for _ in 0..<6 where !share.isHittable { app.swipeUp() }
-        waitUntilHittable(share); share.tap()
+        try reveal(share, in: app); share.tap()
         let preview = app.images["preview-image"]
         XCTAssertTrue(preview.waitForExistence(timeout: 15))
         let description = preview.value as? String ?? ""
@@ -149,23 +138,54 @@ final class HeZhangUITests: XCTestCase {
         XCTAssertTrue(share.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["已经转过的账"].exists, "Sharing must never create a settlement")
         let all = app.buttons["share-all-settlements"]
-        for _ in 0..<4 where !all.isHittable { app.swipeDown() }
-        waitUntilHittable(all); all.tap()
+        try reveal(all, in: app); all.tap()
         XCTAssertTrue(preview.waitForExistence(timeout: 15))
         XCTAssertTrue((preview.value as? String ?? "").contains("小林转给我，人民币100.00元"))
         waitUntilHittable(close); close.tap()
-        let record = app.buttons["记录已转账"].firstMatch
-        for _ in 0..<5 where !record.isHittable { app.swipeUp() }
-        waitUntilHittable(record); record.tap()
+        let record = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "record-transfer-")).firstMatch
+        try reveal(record, in: app); record.tap()
         let transferAmount = app.textFields["transfer-amount"]
         XCTAssertTrue(transferAmount.waitForExistence(timeout: 5))
         XCTAssertEqual(transferAmount.value as? String, "100.00")
         let confirm = app.buttons["confirm-transfer"]
         waitUntilHittable(confirm); confirm.tap()
         let balanced = app.staticTexts["这一刻，账已平"]
-        for _ in 0..<5 where !balanced.isHittable { app.swipeDown() }
-        XCTAssertTrue(balanced.waitForExistence(timeout: 5))
+        try reveal(balanced, in: app)
         XCTAssertFalse(app.buttons["share-all-settlements"].exists)
+    }
+
+    private enum InteractionFailure: Error { case elementNotVisible(String) }
+
+    @MainActor
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication,
+                        file: StaticString = #filePath, line: UInt = #line) throws {
+        guard element.waitForExistence(timeout: 5) else {
+            XCTFail("Element does not exist: \(element)", file: file, line: line)
+            throw InteractionFailure.elementNotVisible(element.description)
+        }
+        let scroll = app.scrollViews.allElementsBoundByIndex.first(where: { $0.isHittable })
+            ?? app.scrollViews.firstMatch
+        // New sections can move the first suggestion below a small screen. Use
+        // its actual frame and short drags toward the viewport's centre rather
+        // than swiping whole screens past it and then returning to the top.
+        for _ in 0..<12 {
+            if element.isHittable { return }
+            let viewport = scroll.frame.intersection(app.frame)
+            guard !viewport.isEmpty else { break }
+            let target = element.frame
+            let below = target.isEmpty || target.midY > viewport.midY
+            let distance = target.isEmpty ? viewport.height * 0.2 : abs(target.midY - viewport.midY)
+            let fraction = min(CGFloat(0.30), max(CGFloat(0.08), distance / viewport.height))
+            let startY = CGFloat(0.5) + (below ? fraction / 2 : -fraction / 2)
+            let endY = CGFloat(0.5) + (below ? -fraction / 2 : fraction / 2)
+            scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: startY))
+                .press(forDuration: 0.05, thenDragTo:
+                    scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: endY)))
+        }
+        if element.isHittable { return }
+        attachScreenshot(app, name: "unreachable-element")
+        XCTFail("Element could not be revealed: \(element); frame=\(element.frame)", file: file, line: line)
+        throw InteractionFailure.elementNotVisible(element.description)
     }
 
     @MainActor

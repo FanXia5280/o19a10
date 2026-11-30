@@ -28,6 +28,11 @@ def main() -> None:
             context = '\n'.join(lines[max(0, index - 10):min(len(lines), index + 3)])[:16000]
             escaped = context.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
             print(f'::{args.level} title={path.name}:{index + 1}::{escaped}')
+        cases = [line for line in lines if re.search(r'Test Case .+ (?:passed|failed)', line)]
+        if cases:
+            summary = '\n'.join(cases[-12:])[:16000]
+            escaped = summary.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+            print(f'::notice title={path.name} test results::{escaped}')
         if not matches:
             print('\n'.join(lines[-15:]))
         print(f'{path.name}: inspected {len(lines)} log lines, {len(matches)} actionable failure matches.')

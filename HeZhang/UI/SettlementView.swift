@@ -116,6 +116,7 @@ struct SettlementView: View {
                         .foregroundStyle(Theme.accent)
                         .background(Theme.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: 15))
                 }.buttonStyle(.plain).disabled(store.recoveryRequired)
+                    .accessibilityIdentifier("record-transfer-\(item.id)")
                 Button { shareImage([item], book: book) } label: {
                     Label("分享图片", systemImage: "square.and.arrow.up")
                         .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(13)
