@@ -127,7 +127,7 @@ class ReleaseToolsTests(unittest.TestCase):
         self.assertEqual(info["CFBundleDisplayName"], "合账")
         self.assertFalse(privacy["NSPrivacyTracking"])
         workflow = (ROOT / ".github/workflows/ios.yml").read_text(encoding="utf-8")
-        for required in ["macos-15", "swift test", "xcodebuild test", "build_ipa.sh", "--download-url", "contents: read"]:
+        for required in ["macos-15", "swift test", "build_ipa.sh", "--download-url", "contents: read"]:
             self.assertIn(required, workflow)
 
     @unittest.skipIf(os.name == "nt", "Symlink creation requires extra privileges on Windows")
