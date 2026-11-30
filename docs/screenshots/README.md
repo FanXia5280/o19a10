@@ -1,22 +1,26 @@
-# 真实模拟器 UI 测试截图
+# 真实测试截图与渲染图片
 
-来源：[v1.0.0 正式发布 CI #7](https://github.com/FanXia5280/o19a10/actions/runs/46352459682)，应用源码提交 `2d33831bad3184838eb899953380530adff83a43`。
+来源：[1.0.1 发布 CI #11](https://github.com/FanXia5280/o19a10/actions/runs/46377440632)，应用源码 `d5505810ae0fb703d16f98dac1182d06b5c41873`。
 
-这是 **iPhone SE（第 3 代）模拟器上的 Debug UI 测试构建**，不是用户手机实拍，也不是未签名 Release IPA 安装后的证明。首版公开 IPA 为 1.0.0（7）；预览标题中的 CI #7 表示发布工作流轮次，不表示模拟器测试构建的 build number。
+六张 UI 截图来自 iPhone 模拟器的 Debug UI 测试，两张 PNG 来自同一工作流中的 app-hosted 图片渲染测试。不是用户真机实拍；Release IPA 的设备归档由同轮 CI 单独完成。账目、姓名与付款均为测试数据。
 
-| 原图 | 场景 | 数据性质 |
-|---|---|---|
-| [01-ledger-light.png](<01-ledger-light.png>) | 三人账本录入 100.00 元消费 | UI 测试创建的账本与成员 |
-| [02-settlement-light.png](<02-settlement-light.png>) | 两笔 33.33 元还款后，三人均已结清 | UI 测试记录，不是真实支付 |
-| [03-demo-ledger.png](<03-demo-ledger.png>) | 浅色账本 | 显式标注的演示数据 |
-| [04-demo-dark.png](<04-demo-dark.png>) | 深色账本 | 同一演示账本 |
+| 原图 | 场景 | 来源 | 像素尺寸 |
+|---|---|---|---|
+| [01-ledger-light.png](<01-ledger-light.png>) | 三人账本录入 100 元后的首页 | 模拟器 UI 测试 | 750 × 1334 |
+| [02-settlement-light.png](<02-settlement-light.png>) | 三人账本两笔还款全部完成 | 模拟器 UI 测试 | 750 × 1334 |
+| [03-demo-ledger.png](<03-demo-ledger.png>) | 演示账本浅色 | 模拟器 UI 测试 | 750 × 1334 |
+| [04-demo-dark.png](<04-demo-dark.png>) | 演示账本深色 | 模拟器 UI 测试 | 750 × 1334 |
+| [05-single-advance-image.png](<05-single-advance-image.png>) | 实际渲染的单笔结算分享 PNG：小林转给我 100 元 | 图片渲染测试 | 840 × 1113 |
+| [06-full-settlement-image.png](<06-full-settlement-image.png>) | 实际渲染的六成员、五笔建议长图，含长姓名 | 图片渲染测试 | 840 × 3687 |
+| [07-single-person-advance.png](<07-single-person-advance.png>) | 一人承担的消费已保存 | 模拟器 UI 测试 | 750 × 1334 |
+| [08-settlement-image-preview.png](<08-settlement-image-preview.png>) | 单笔结算图片预览 | 模拟器 UI 测试 | 750 × 1334 |
 
-四张原图均为 **750 × 1334 PNG**，由 Xcode xcresult 附件导出。这里只按附件 manifest 中的语义名称重命名；原图未修饰、未裁切、字节未改变。[四画面预览](<../simulator-preview.png>) 仅将原图缩放排列并加说明文字。
+所有原图来自 xcresult 附件导出。仅按附件索引中的语义名称重命名，原图字节未改变。两张渲染 PNG 直接由应用的 ImageRenderer 生成；并非截图裁切。
 
-[公开原始 ZIP](https://github.com/FanXia5280/o19a10/releases/download/v1.0.0/HeZhang-simulator-screenshots.zip) 内含四张 UUID 文件名的原图及原始附件索引。ZIP SHA-256：
+[新版三画面预览](<../update-preview.png>) 仅缩放排列 07、08、05 三张图并加说明。[公开原始 ZIP](https://github.com/FanXia5280/o19a10/releases/download/v1.0.1/HeZhang-simulator-screenshots.zip) 包含原始 UUID 名称与附件索引，SHA-256：
 
 ```text
-06e9cac4f07a9404fd163ec5f04239d2f79a55df68191bd674eee70d2de82fa5
+1c40ba065181337b1f42507b49a2a94d374abea75d88cba5dee56454cab78714
 ```
 
-原图与 UUID 文件名的对应、每张原图哈希、测试名称及设备名见 [校验记录](<../release-verification.json>)。截图由 [原生 UI 测试](<../../UITests/HeZhangUITests.swift>) 的 `XCUIApplication.screenshot()` 和 `XCTAttachment` 捕获。场景覆盖不等于所有功能、辅助功能、设备或签名流程都已验证，完整边界见 [交付记录](<../DELIVERY.md>)。
+每张原图的哈希、像素尺寸、测试名和设备名见 [可机读复核记录](<../release-verification.json>)。首版 [四画面预览](<../simulator-preview.png>) 保留为 v1.0.0 历史截图。LCsign 签名、真机安装与覆盖更新仍需设备验证，边界见 [交付记录](<../DELIVERY.md>)。

@@ -1,18 +1,18 @@
 {
-  "verifiedAtUTC": "2026-11-30T04:40:56+00:00",
-  "releaseURL": "https://github.com/FanXia5280/o19a10/releases/tag/v1.0.0",
-  "ciURL": "https://github.com/FanXia5280/o19a10/actions/runs/46352459682",
-  "sourceCommit": "2d33831bad3184838eb899953380530adff83a43",
-  "tag": "v1.0.0",
-  "version": "1.0.0",
-  "build": 7,
-  "verification": "Downloaded published HTTPS release assets; rechecked offline against GitHub asset digests, manifest and checksum.",
+  "verifiedAtUTC": "2026-11-30T08:13:02+00:00",
+  "releaseURL": "https://github.com/FanXia5280/o19a10/releases/tag/v1.0.1",
+  "ciURL": "https://github.com/FanXia5280/o19a10/actions/runs/46377440632",
+  "sourceCommit": "d5505810ae0fb703d16f98dac1182d06b5c41873",
+  "tag": "v1.0.1",
+  "version": "1.0.1",
+  "build": 11,
+  "verification": "Downloaded published HTTPS assets; checked every GitHub asset digest, phone-facing latest manifest, checksum, iPhoneOS executable and eight original test attachments.",
   "bundleIdentifier": "com.hezhang.app",
   "minimumOS": "17.0",
   "architecture": "arm64",
   "machOPlatform": "iOS device (2)",
   "codeSigning": "Unsigned; user signing and on-device installation are not verified.",
-  "executableBytes": 1162680,
+  "executableBytes": 1301176,
   "bundleFiles": [
     {
       "path": "Payload/HeZhang.app/AppIcon60x60@2x.png",
@@ -28,11 +28,11 @@
     },
     {
       "path": "Payload/HeZhang.app/HeZhang",
-      "sizeBytes": 1162680
+      "sizeBytes": 1301176
     },
     {
       "path": "Payload/HeZhang.app/Info.plist",
-      "sizeBytes": 1682
+      "sizeBytes": 1683
     },
     {
       "path": "Payload/HeZhang.app/PkgInfo",
@@ -47,77 +47,121 @@
   "assets": [
     {
       "name": "HeZhang-simulator-screenshots.zip",
-      "sizeBytes": 834740,
-      "sha256": "06e9cac4f07a9404fd163ec5f04239d2f79a55df68191bd674eee70d2de82fa5",
-      "downloadURL": "https://github.com/FanXia5280/o19a10/releases/download/v1.0.0/HeZhang-simulator-screenshots.zip"
+      "sizeBytes": 1564271,
+      "sha256": "1c40ba065181337b1f42507b49a2a94d374abea75d88cba5dee56454cab78714",
+      "downloadURL": "https://github.com/FanXia5280/o19a10/releases/download/v1.0.1/HeZhang-simulator-screenshots.zip"
     },
     {
       "name": "HeZhang.ipa",
-      "sizeBytes": 730442,
-      "sha256": "2778d0bee19e2ee7129a85f4bb3f9fe6bdd5c6b9d963e66849042a95cf98d49b",
-      "downloadURL": "https://github.com/FanXia5280/o19a10/releases/download/v1.0.0/HeZhang.ipa"
+      "sizeBytes": 789966,
+      "sha256": "9065550d37be6ca02d3ed26e7aa1cfe98a85b3a3fe73e86607fad7f4bff4e914",
+      "downloadURL": "https://github.com/FanXia5280/o19a10/releases/download/v1.0.1/HeZhang.ipa"
     },
     {
       "name": "HeZhang.ipa.sha256",
       "sizeBytes": 78,
-      "sha256": "113c38cd8b0fbe2e393e14817f469e5b129c224d9b86cb750fe37e365876ec34",
-      "downloadURL": "https://github.com/FanXia5280/o19a10/releases/download/v1.0.0/HeZhang.ipa.sha256"
+      "sha256": "90f72a2d37b130bcf69fc34ea00e4e0d6149e73539879d6be4b71181b107afb3",
+      "downloadURL": "https://github.com/FanXia5280/o19a10/releases/download/v1.0.1/HeZhang.ipa.sha256"
     },
     {
       "name": "update.json",
-      "sizeBytes": 1141,
-      "sha256": "c98bb23633942293f93294bb64044ee20716e834162eb979b61e335c6ebb37cd",
-      "downloadURL": "https://github.com/FanXia5280/o19a10/releases/download/v1.0.0/update.json"
+      "sizeBytes": 1262,
+      "sha256": "b5e9ca319e3e72ed683073d9246eae089fded244616fa4295dff861a7dbdbfe2",
+      "downloadURL": "https://github.com/FanXia5280/o19a10/releases/download/v1.0.1/update.json"
     }
   ],
   "screenshots": [
     {
       "name": "01-ledger-light",
-      "sourceFile": "5A85BB55-3BFB-4E79-8B05-5A512C70BAAC.png",
+      "sourceFile": "FF30E002-0286-4EBF-BF38-E17D3D25DF75.png",
       "testIdentifier": "HeZhangUITests/testCreateBookExpenseAndRecordSettlement()",
       "deviceName": "iPhone SE (3rd generation)",
       "sizePixels": [
         750,
         1334
       ],
-      "sha256": "dd6d2a2a59f6fa8b3d63ac8e6e8859631e35e2259a29a57f824a123dfc05be44"
+      "sha256": "2b88b5bb22e9e063ed924dab7292a92f73b83827bbbb4a04df510de40046ca1b"
     },
     {
       "name": "02-settlement-light",
-      "sourceFile": "624016E1-138A-45D9-A956-0EF98BF776C3.png",
+      "sourceFile": "4636DFA8-2112-4708-978C-50A0AD9101EA.png",
       "testIdentifier": "HeZhangUITests/testCreateBookExpenseAndRecordSettlement()",
       "deviceName": "iPhone SE (3rd generation)",
       "sizePixels": [
         750,
         1334
       ],
-      "sha256": "f8fc275118606a8ed16e3b1f5c63dca281aeb96ce91ebe2fe817b43fc3abffe7"
+      "sha256": "d8c730a211a1f02a33ac7fd594aefe459db0faaa948e3124a95f2538b1a75724"
     },
     {
       "name": "03-demo-ledger",
-      "sourceFile": "9C0A59F3-7959-48DC-8442-AD67D4FC078F.png",
+      "sourceFile": "B1420E6C-1A54-4647-B397-1F721D99A454.png",
       "testIdentifier": "HeZhangUITests/testDemoPresentationAndDarkMode()",
       "deviceName": "iPhone SE (3rd generation)",
       "sizePixels": [
         750,
         1334
       ],
-      "sha256": "5fc9b46e9352758b429115e194e4fe45d01c6472624e4838ebeca2b9377e4923"
+      "sha256": "e7b3740d98bdfd0d5e436b151a0c5413ed8c2be6da98fc43612de4976c756d48"
     },
     {
       "name": "04-demo-dark",
-      "sourceFile": "CA96C205-E31E-454A-9A82-8D97B4DCDBEF.png",
+      "sourceFile": "579685EE-339E-4456-A861-51EE38F2797B.png",
       "testIdentifier": "HeZhangUITests/testDemoPresentationAndDarkMode()",
       "deviceName": "iPhone SE (3rd generation)",
       "sizePixels": [
         750,
         1334
       ],
-      "sha256": "02e21a88dae79adc75cf48115069e538611eb70d9c73c9b2b6fc4aae326cd022"
+      "sha256": "4fc8d6dcfd280474f1a50c023e143e720c8ae90b2eec5b5eb2efd34e01945357"
+    },
+    {
+      "name": "05-single-advance-image",
+      "sourceFile": "3539C1C5-C597-4327-8037-748660E3516A.png",
+      "testIdentifier": "SettlementImageTests/testSingleAdvanceImagePreservesDirectionAndFullAmount()",
+      "deviceName": "iPhone SE (3rd generation)",
+      "sizePixels": [
+        840,
+        1113
+      ],
+      "sha256": "4204f1b52cd70400f57201f04f1760c93d324edd4a7f1011d3bd284a6afacce6"
+    },
+    {
+      "name": "06-full-settlement-image",
+      "sourceFile": "8CAAB216-4062-422B-BE9F-5CEE5EC0D0D3.png",
+      "testIdentifier": "SettlementImageTests/testFiveTransfersAndLongNamesRenderCompleteNaturalHeight()",
+      "deviceName": "iPhone SE (3rd generation)",
+      "sizePixels": [
+        840,
+        3687
+      ],
+      "sha256": "f424dccdf01117b42098e44e69f0f8a38352263df4e99cd5e4f416387a4844d1"
+    },
+    {
+      "name": "07-single-person-advance",
+      "sourceFile": "1F872FD1-02CD-454B-BABC-8AA9F9555D90.png",
+      "testIdentifier": "HeZhangUITests/testSinglePersonAdvanceAndShareDoesNotRecordPayment()",
+      "deviceName": "iPhone SE (3rd generation)",
+      "sizePixels": [
+        750,
+        1334
+      ],
+      "sha256": "ab494dfe3303aa3b9bfe483437787688188fbf21488e330e4361319b3f58e324"
+    },
+    {
+      "name": "08-settlement-image-preview",
+      "sourceFile": "1ADC6B8A-E0C7-48D6-B340-B8239A2E4E90.png",
+      "testIdentifier": "HeZhangUITests/testSinglePersonAdvanceAndShareDoesNotRecordPayment()",
+      "deviceName": "iPhone SE (3rd generation)",
+      "sizePixels": [
+        750,
+        1334
+      ],
+      "sha256": "72e4ba4515296f442de7a533953f35c964b3041578f630b8cd75d9306871fc14"
     }
   ],
   "limits": [
-    "Simulator screenshots are test-build output, not physical-device screenshots.",
+    "Simulator UI screenshots and rendered images are test-build output, not physical-device captures.",
     "LCsign import, user signing, installation and data-preserving upgrades require device verification."
   ]
 }

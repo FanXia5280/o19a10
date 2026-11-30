@@ -1,14 +1,14 @@
 # 合账 · Hézhàng
 
-**一起花，轻松分。** 一个原生 SwiftUI 多人 AA 记账 App，面向 2–6 人聚餐、出行与共同消费。一笔由一人垫付，合账负责记清参与者、每人分摊和最后谁转给谁。
+**一起花，轻松分。** 一个原生 SwiftUI 记账 App，每本可管理 2–6 位成员，逐笔选择多人 AA 或一人全额承担。替朋友先付也能记清，结算建议可生成 PNG 分享。
 
-> **[合账 1.0.0（7）已发布](https://github.com/FanXia5280/o19a10/releases/tag/v1.0.0)**。[正式发布 CI](https://github.com/FanXia5280/o19a10/actions/runs/46352459682) 已通过 Swift 单元测试、完整模拟器 UI 测试、iPhoneOS Release archive 与公开附件上传。可下载真实未签名 IPA，经 LCsign 签名后安装。下载复核见 [验证记录](<docs/DELIVERY.md>)。
+> **[合账 1.0.1（11）已发布](https://github.com/FanXia5280/o19a10/releases/tag/v1.0.1)**。[发布 CI #11](https://github.com/FanXia5280/o19a10/actions/runs/46377440632) 通过 Swift 单元测试、图片渲染测试、完整模拟器 UI 测试、iPhoneOS Release archive 与公开附件上传。支持替一人全额垫付、结算建议图片分享。[独立复核记录](<docs/DELIVERY.md>)。
 
-**下载：** [未签名 IPA](https://github.com/FanXia5280/o19a10/releases/download/v1.0.0/HeZhang.ipa) · [LCsign 安装指南](<docs/INSTALL.md>) · [原始截图 ZIP](https://github.com/FanXia5280/o19a10/releases/download/v1.0.0/HeZhang-simulator-screenshots.zip)
+**下载：** [未签名 IPA](https://github.com/FanXia5280/o19a10/releases/download/v1.0.1/HeZhang.ipa) · [LCsign 更新指南](<docs/INSTALL.md>) · [原始测试图片 ZIP](https://github.com/FanXia5280/o19a10/releases/download/v1.0.1/HeZhang-simulator-screenshots.zip)
 
-![真实模拟器 UI 测试截图，账目为测试和演示数据](<docs/simulator-preview.png>)
+![替朋友垫付、结算预览与实际导出的分享图片](<docs/update-preview.png>)
 
-以上来自正式发布 CI #7 的 iPhone SE（第 3 代）模拟器 Debug UI 测试，不是真机截图，也不是签名安装后的运行证明。[截图来源及原图](<docs/screenshots/README.md>)；[早期设计参考](<docs/design-preview.png>) 仅为配色布局参考。
+以上来自发布 CI #11 的真实测试输出：左、中为模拟器 Debug UI 截图，右为应用图片渲染测试生成的 PNG。账目均为测试数据。[8 张原图和来源](<docs/screenshots/README.md>)；[首版四画面](<docs/simulator-preview.png>) 保留为 v1.0.0 的历史截图。
 
 ## 设计与平台
 
@@ -101,7 +101,7 @@ xcodebuild test -project HeZhang.xcodeproj -scheme HeZhang \
   -destination 'platform=iOS Simulator,name=你的模拟器名称' CODE_SIGNING_ALLOWED=NO
 ```
 
-UI 测试使用 Debug 专用的独立临时数据目录，覆盖新建账本、多人 AA、结清、一人全额承担、图片预览与系统分享取消、演示外观。另有 3 个 app-hosted 图片测试，实际生成 PNG 并检验六成员长图。Release 不包含测试启动分支。
+UI 测试使用 Debug 专用的独立临时数据目录，覆盖新建账本、多人 AA、结清、一人全额承担、图片预览与系统分享取消、演示外观。另有 3 个 app-hosted 图片测试，实际生成 PNG 并检验六成员长图。上述 51 个 Swift Package 测试、3 个图片测试、3 个 UI 测试均已在本轮发布 CI 通过。Release 不包含测试启动分支。
 
 可选的跨平台语法解析（**不是** Swift 类型检查）：
 
@@ -114,7 +114,7 @@ python scripts/validate_sources.py
 
 ## GitHub CI：生成真正的未签名 IPA
 
-配置在 [iOS 工作流](<.github/workflows/ios.yml>)。公开仓库为 [FanXia5280/o19a10](https://github.com/FanXia5280/o19a10)，源码与 CI 已接通；[第 6 轮 CI](https://github.com/FanXia5280/o19a10/actions/runs/46350984950) 通过完整构建验证，[正式发布 CI #7](https://github.com/FanXia5280/o19a10/actions/runs/46352459682) 再次通过测试、设备归档和公开附件发布。
+配置在 [iOS 工作流](<.github/workflows/ios.yml>)。公开仓库为 [FanXia5280/o19a10](https://github.com/FanXia5280/o19a10)；[当前版本发布 CI #11](https://github.com/FanXia5280/o19a10/actions/runs/46377440632) 已通过完整测试、设备归档和公开附件发布。此前失败及修复保留在 [交付记录](<docs/DELIVERY.md>)，应用源码提交为 `d5505810ae0fb703d16f98dac1182d06b5c41873`。
 
 推送到 `main` / `master` 或发 PR 后：
 
@@ -132,8 +132,8 @@ python scripts/validate_sources.py
 更新 [发布说明](<docs/RELEASE_NOTES.md>) 后推送新的版本 tag：
 
 ```bash
-git tag v1.0.1
-git push origin v1.0.1
+git tag v1.0.2
+git push origin v1.0.2
 ```
 
 也可在 Actions 手动运行，填写三段版本号并勾选发布；或在版本已更新的 `main` 提交信息中明确加入 `[release]`，通过同一轮完整测试与归档后发布。普通分支提交仅上传 artifact，不发布 Release。
@@ -145,7 +145,7 @@ git push origin v1.0.1
 ### 本机 Mac 无签名打包
 
 ```bash
-APP_VERSION=1.0.0 BUILD_NUMBER=1 \
+APP_VERSION=1.0.1 BUILD_NUMBER=11 \
 UPDATE_MANIFEST_URL='https://你的公开地址/update.json' \
 bash scripts/build_ipa.sh
 ```
