@@ -46,7 +46,9 @@ def main():
                 assert "HeZhang" in document["targets"]
                 assert "HeZhangUITests" in document["targets"]
                 assert document["targets"]["HeZhang"]["sources"][1]["buildPhase"] == "resources"
+                supported_types = {"application", "bundle.unit-test", "bundle.ui-testing"}
                 for target in document["targets"].values():
+                    assert target["type"] in supported_types, f"Unsupported Xcode product type: {target['type']}"
                     for source in target.get("sources", []):
                         source_path = source["path"] if isinstance(source, dict) else source
                         assert (ROOT/source_path).exists(), f"Missing Xcode target source: {source_path}"

@@ -13,7 +13,7 @@ def main() -> None:
     parser.add_argument('logs', nargs='+', type=Path)
     args = parser.parse_args()
     seen: set[str] = set()
-    pattern = re.compile(r'error:|Test Case .+ failed|Testing failed:|Failed to (?:build|launch|install)|Timed out waiting', re.I)
+    pattern = re.compile(r'error:|Parsing project spec failed|Unknown Target type|Test Case .+ failed|Testing failed:|Failed to (?:build|launch|install)|Timed out waiting', re.I)
     for path in args.logs:
         if not path.is_file():
             continue

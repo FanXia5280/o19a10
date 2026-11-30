@@ -86,7 +86,10 @@ jobs:
       - name: Run Swift ledger and persistence tests
         run: swift test --parallel
       - name: Generate Xcode project
-        run: xcodegen generate --spec project.yml
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodegen generate --spec project.yml 2>&1 | tee build/project-generation.log
       - name: Select an available iPhone simulator
         id: simulator
         run: |
@@ -122,7 +125,7 @@ jobs:
         run: bash scripts/build_ipa.sh
       - name: Expose build and test failure details
         if: failure()
-        run: python3 scripts/ci_diagnostics.py build/ui-tests.log build/archive.log
+        run: python3 scripts/ci_diagnostics.py build/project-generation.log build/ui-tests.log build/archive.log
       - name: Write update manifest and checksum
         env:
           REPOSITORY: ${{ github.repository }}

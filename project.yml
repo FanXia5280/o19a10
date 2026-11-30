@@ -44,7 +44,7 @@ targets:
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
         UPDATE_MANIFEST_URL: "https://github.com/FanXia5280/o19a10/releases/latest/download/update.json"
   HeZhangRenderingTests:
-    type: bundle.unit-testing
+    type: bundle.unit-test
     platform: iOS
     sources:
       - path: AppTests
